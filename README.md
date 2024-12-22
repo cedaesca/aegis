@@ -7,7 +7,7 @@
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
+git clone git@github.com:cedaesca/aegis.git
 cd aegis
 ```
 

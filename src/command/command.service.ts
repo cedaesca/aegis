@@ -44,7 +44,11 @@ export class CommandService implements OnModuleInit {
       return;
     }
 
-    const result = command.execute();
+    const args = incomingMessage.split(' ').slice(1);
+
+    this.logger.log(`Handling command ${commandName} with args ${args}`);
+
+    const result = await command.execute(args);
 
     this.eventEmitter.emit('whatsapp.commandHandled', {
       jid: senderJid,
@@ -52,8 +56,12 @@ export class CommandService implements OnModuleInit {
     });
   }
 
-  private getCommand(name: string): Command | undefined {
+  public getCommand(name: string): Command | undefined {
     return this.commands.get(name);
+  }
+
+  public getCommands(): Command[] {
+    return Array.from(this.commands.values());
   }
 
   private discoverCommands(): Command[] {

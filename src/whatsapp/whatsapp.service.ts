@@ -1,5 +1,6 @@
 import { Boom } from '@hapi/boom';
 import { Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import makeWASocket, {
   AnyMessageContent,
   useMultiFileAuthState,
@@ -14,6 +15,8 @@ export class WhatsappService {
 
   private socket: WASocket;
   private saveCreds: () => Promise<void>;
+
+  public constructor(private readonly eventEmitter: EventEmitter2) {}
 
   public async onModuleInit() {
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_aegis');
@@ -31,9 +34,10 @@ export class WhatsappService {
     return this.socket.sendMessage(jid, content);
   }
 
-  private registerEvents(): void {
+  private async registerEvents(): Promise<void> {
     this.socket.ev.on('messages.upsert', (message) => {
-      console.log('Incoming message:', message);
+      this.logger.log('New message received');
+      this.eventEmitter.emit('whatsapp.message', message);
     });
 
     this.socket.ev.on('creds.update', this.saveCreds);

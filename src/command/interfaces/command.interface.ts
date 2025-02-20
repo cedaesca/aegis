@@ -1,5 +1,6 @@
 export interface Command {
-  execute(): Promise<void>;
+  execute(args: any[]): Promise<string>;
   getName(): string;
   getDescription(): string;
+  getUsage(): string;
 }

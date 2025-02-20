@@ -1,0 +1,83 @@
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Command } from './interfaces/command.interface';
+import { DiscoveryService, Reflector } from '@nestjs/core';
+import {
+  COMMAND_NOT_FOUND_MESSAGE,
+  IS_COMMAND_METAKEY,
+} from './constants/general-constants';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { WAMessage } from '@whiskeysockets/baileys';
+
+@Injectable()
+export class CommandService implements OnModuleInit {
+  private commands = new Map<string, Command>();
+  private readonly logger = new Logger(CommandService.name);
+
+  constructor(
+    private readonly discoveryService: DiscoveryService,
+    private readonly reflector: Reflector,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
+
+  onModuleInit() {
+    this.organizeCommands();
+  }
+
+  @OnEvent('whatsapp.message')
+  public async handleIncomingMessage(messages: WAMessage[]): Promise<void> {
+    const isMe = messages[0].key.fromMe;
+    const senderJid = messages[0].key.remoteJid;
+    const incomingMessage = messages[0].message.conversation;
+    const commandName = incomingMessage.split(' ')[0].slice(1);
+    const command = this.getCommand(commandName);
+
+    if (isMe) {
+      return;
+    }
+
+    if (!incomingMessage || !incomingMessage.startsWith('/') || !command) {
+      this.eventEmitter.emit('whatsapp.commandHandled', {
+        jid: senderJid,
+        message: COMMAND_NOT_FOUND_MESSAGE,
+      });
+
+      return;
+    }
+
+    const result = command.execute();
+
+    this.eventEmitter.emit('whatsapp.commandHandled', {
+      jid: senderJid,
+      message: result,
+    });
+  }
+
+  private getCommand(name: string): Command | undefined {
+    return this.commands.get(name);
+  }
+
+  private discoverCommands(): Command[] {
+    const providers = this.discoveryService.getProviders();
+
+    const providerInstances = providers.map((wrapper) => wrapper.instance);
+
+    const commandInstances = providerInstances.filter((instance) => {
+      if (!instance) {
+        return;
+      }
+
+      return this.reflector.get(IS_COMMAND_METAKEY, instance.constructor);
+    });
+
+    return commandInstances;
+  }
+
+  private organizeCommands(): void {
+    const commandInstances = this.discoverCommands();
+
+    commandInstances.forEach((command) => {
+      this.logger.log(`Registering command ${command.getName()}`);
+      this.commands.set(command.getName(), command);
+    });
+  }
+}

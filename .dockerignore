@@ -12,3 +12,4 @@ tmp
 .gitignore
 Dockerfile
 *.swp
+auth_info_aegis

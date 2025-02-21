@@ -45,9 +45,16 @@ export class CommandService implements OnModuleInit {
     let incomingMessage =
       message.message.conversation ||
       message.message?.extendedTextMessage?.text;
+
     const commandName = incomingMessage.split(' ')[0].slice(1);
     const command = this.getCommand(commandName);
-    const isSenderAdmin = await this.usersService.isAdmin(senderJid);
+
+    const sender = await this.usersService.getUserByJid(
+      isGroupMessage ? message.key.participant : senderJid,
+    );
+
+    const isSenderAdmin = sender.isAdmin;
+    const isSenderBlocked = sender.blockedAt ? true : false;
 
     if (message.message?.extendedTextMessage?.contextInfo?.mentionedJid) {
       incomingMessage = this.replaceMentionWithJid(
@@ -57,6 +64,10 @@ export class CommandService implements OnModuleInit {
     }
 
     if (!incomingMessage || !incomingMessage.startsWith('/')) {
+      return;
+    }
+
+    if (isSenderBlocked) {
       return;
     }
 
@@ -115,7 +126,7 @@ export class CommandService implements OnModuleInit {
 
     const args = incomingMessage.split(' ').slice(1);
 
-    const result = await command.execute(args);
+    const result = await command.execute(args, sender);
 
     this.setCooldown(command, senderJid, isGroupMessage);
 

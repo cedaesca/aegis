@@ -119,4 +119,24 @@ export class UsersService {
 
     return user.isAdmin;
   }
+
+  public async getUserByJid(jid: string): Promise<User | null> {
+    return this.userRepository.findOne({
+      where: { jid },
+    });
+  }
+
+  public async blockUser(target: User): Promise<void> {
+    target.blockedAt = new Date();
+    target.blockedBy = this.user;
+
+    this.userRepository.save(target);
+  }
+
+  public async unblockUser(target: User): Promise<void> {
+    target.blockedAt = null;
+    target.blockedBy = null;
+
+    this.userRepository.save(target);
+  }
 }

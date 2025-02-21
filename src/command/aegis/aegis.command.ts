@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { IsCommand } from '../decorators/is-command.decorator';
 import { Command } from '../core/command';
 import { CommandVisibility } from '../enums/command-visibility.enum';
@@ -7,11 +7,9 @@ import {
   ReplyAction,
   ReplyActionType,
 } from '../interfaces/reply-action.interface';
-import {
-  COMMAND_APPROVED_EMOJI,
-  COMMAND_FORBIDDEN_EMOJI,
-} from '../constants/general-constants';
 import { ConfigService } from '@nestjs/config';
+import { UsersService } from 'src/users/users.service';
+import { User } from 'src/users/entities/user.entity';
 
 @Injectable()
 @IsCommand()
@@ -23,13 +21,14 @@ export class AegisCommand extends Command {
   protected visibility = CommandVisibility.All;
   protected authorization = CommandAuthorization.Admin;
 
-  private readonly logger = new Logger(AegisCommand.name);
-
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly usersService: UsersService,
+  ) {
     super();
   }
 
-  public async execute(args: string[]): Promise<ReplyAction> {
+  public async execute(args: string[], sender: User): Promise<ReplyAction> {
     const [action, target] = args;
     const botJid = this.configService.get<string>('BOT_JID');
 
@@ -39,27 +38,21 @@ export class AegisCommand extends Command {
           text: 'No puedes bloquear a Aegis.',
           type: ReplyActionType.Message,
         },
-        public: {
-          text: COMMAND_FORBIDDEN_EMOJI,
-          type: ReplyActionType.Reaction,
-        },
+        public: this.getCommandForbiddenReactionAction(),
       };
     }
+
+    this.usersService.setUser(sender);
 
     if (action === 'block') {
       return this.block(target);
     }
 
-    return {
-      private: {
-        text: 'Debe especificar una acción y un objetivo válido. Utilice _/ayuda aegis_ para obtener más información.',
-        type: ReplyActionType.Message,
-      },
-      public: {
-        text: COMMAND_FORBIDDEN_EMOJI,
-        type: ReplyActionType.Reaction,
-      },
-    };
+    if (action === 'unblock') {
+      return this.unblock(target);
+    }
+
+    return this.getInvalidTargetAction();
   }
 
   public getUsage(): string {
@@ -67,15 +60,56 @@ export class AegisCommand extends Command {
   }
 
   private async block(target: string): Promise<ReplyAction> {
+    if (!target) {
+      return this.getInvalidTargetAction();
+    }
+
+    const user = await this.usersService.getUserByJid(target);
+
+    if (!user) {
+      return this.getInvalidTargetAction();
+    }
+
+    await this.usersService.blockUser(user);
+
     return {
       private: {
         text: 'Se ha prohibido al participante la interacción con Aegis.',
         type: ReplyActionType.Message,
       },
-      public: {
-        text: COMMAND_APPROVED_EMOJI,
-        type: ReplyActionType.Reaction,
+      public: this.getCommandApprovedReactionAction(),
+    };
+  }
+
+  private async unblock(target: string): Promise<ReplyAction> {
+    if (!target) {
+      return this.getInvalidTargetAction();
+    }
+
+    const user = await this.usersService.getUserByJid(target);
+
+    if (!user) {
+      return this.getInvalidTargetAction();
+    }
+
+    await this.usersService.unblockUser(user);
+
+    return {
+      private: {
+        text: 'Se ha permitido al participante la interacción con Aegis nuevamente.',
+        type: ReplyActionType.Message,
       },
+      public: this.getCommandApprovedReactionAction(),
+    };
+  }
+
+  private getInvalidTargetAction(): ReplyAction {
+    return {
+      private: {
+        text: 'Debe especificar un objetivo válido. Utilice _/ayuda aegis_ para obtener más información.',
+        type: ReplyActionType.Message,
+      },
+      public: this.getCommandErrorReactionAction(),
     };
   }
 }

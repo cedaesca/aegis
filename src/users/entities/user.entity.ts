@@ -1,4 +1,11 @@
-import { Column, PrimaryGeneratedColumn, OneToMany, Entity } from 'typeorm';
+import {
+  Column,
+  PrimaryGeneratedColumn,
+  OneToMany,
+  Entity,
+  ManyToOne,
+  BeforeUpdate,
+} from 'typeorm';
 import { Reputation } from './reputation.entity';
 
 @Entity()
@@ -15,9 +22,20 @@ export class User {
   @OneToMany(() => Reputation, (reputation) => reputation.giver)
   givenReputations: Reputation[];
 
+  @ManyToOne(() => User, (user) => user.invitedUsers, { nullable: true })
+  invitedBy: User;
+
+  @OneToMany(() => User, (user) => user.invitedBy)
+  invitedUsers: User[];
+
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   createdAt: Date;
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   updatedAt: Date;
+
+  @BeforeUpdate()
+  updateTimestamp() {
+    this.updatedAt = new Date();
+  }
 }

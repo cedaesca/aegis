@@ -4,6 +4,7 @@ import {
   Column,
   ManyToOne,
   Unique,
+  BeforeUpdate,
 } from 'typeorm';
 import { User } from './user.entity';
 
@@ -27,4 +28,9 @@ export class Reputation {
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   updatedAt: Date;
+
+  @BeforeUpdate()
+  updateTimestamp() {
+    this.updatedAt = new Date();
+  }
 }

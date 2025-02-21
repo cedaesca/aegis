@@ -1,0 +1,76 @@
+import { Injectable } from '@nestjs/common';
+import { User } from './entities/user.entity';
+import { Reputation } from './entities/reputation.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+
+@Injectable()
+export class UsersService {
+  private user?: User;
+
+  constructor(
+    @InjectRepository(Reputation)
+    private reputationRepository: Repository<Reputation>,
+  ) {}
+
+  public async createUser(jid: string): Promise<User> {
+    const user = new User();
+
+    user.jid = jid;
+
+    return;
+  }
+
+  public setUser(user: User): this {
+    this.user = user;
+
+    return this;
+  }
+
+  public async giveReputation(
+    receiver: User,
+    isPositive: boolean,
+  ): Promise<void> {
+    let reputation = await this.reputationRepository.findOne({
+      where: { giver: this.user, receiver: receiver },
+    });
+
+    if (reputation) {
+      reputation.isPositive = isPositive;
+    } else {
+      reputation = new Reputation();
+
+      reputation.giver = this.user;
+      reputation.receiver = receiver;
+      reputation.isPositive = isPositive;
+    }
+
+    await this.reputationRepository.save(reputation);
+  }
+
+  public async getPositiveReputationCount(user: User): Promise<number> {
+    return this.reputationRepository.count({
+      where: { receiver: user, isPositive: true },
+    });
+  }
+
+  public async getNegativeReputationCount(user: User): Promise<number> {
+    return this.reputationRepository.count({
+      where: { receiver: user, isPositive: false },
+    });
+  }
+
+  public async getReputationCount(
+    user: User,
+  ): Promise<{ positive: number; negative: number }> {
+    const [positiveReputations, negativeReputations] = await Promise.all([
+      this.getPositiveReputationCount(user),
+      this.getNegativeReputationCount(user),
+    ]);
+
+    return {
+      positive: positiveReputations,
+      negative: negativeReputations,
+    };
+  }
+}

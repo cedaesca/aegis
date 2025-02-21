@@ -13,6 +13,8 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { WAMessage } from '@whiskeysockets/baileys';
 import Redis from 'ioredis';
 import { REDIS_CLIENT_KEY } from 'src/redis/redis.constants';
+import { CommandEvents } from './enums/command-events.enum';
+import { WhatsappEvents } from 'src/whatsapp/enums/whatsapp-events.enum';
 
 @Injectable()
 export class CommandService implements OnModuleInit {
@@ -31,7 +33,7 @@ export class CommandService implements OnModuleInit {
     this.organizeCommands();
   }
 
-  @OnEvent('whatsapp.message')
+  @OnEvent(WhatsappEvents.IncomingMessage)
   public async handleIncomingMessage(
     message: WAMessage,
     isGroupMessage: boolean,
@@ -48,7 +50,7 @@ export class CommandService implements OnModuleInit {
     if (!command) {
       if (isGroupMessage) {
         this.eventEmitter.emit(
-          'whatsapp.commandHandled.reaction',
+          CommandEvents.HANDLED_REACTION,
           senderJid,
           COMMAND_NOT_FOUND_EMOJI,
           message.key,
@@ -57,7 +59,7 @@ export class CommandService implements OnModuleInit {
         return;
       }
 
-      this.eventEmitter.emit('whatsapp.commandHandled.message', {
+      this.eventEmitter.emit(CommandEvents.HANDLED_MESSAGE, {
         jid: senderJid,
         message: COMMAND_NOT_FOUND_MESSAGE,
       });
@@ -66,7 +68,7 @@ export class CommandService implements OnModuleInit {
     }
 
     if (command.isPublicOnly() && !isGroupMessage) {
-      this.eventEmitter.emit('whatsapp.commandHandled.message', {
+      this.eventEmitter.emit(CommandEvents.HANDLED_MESSAGE, {
         jid: senderJid,
         message: COMMAND_PUBLIC_ONLY_MESSAGE,
       });
@@ -78,7 +80,7 @@ export class CommandService implements OnModuleInit {
 
     if (isOnCooldown) {
       this.eventEmitter.emit(
-        'whatsapp.commandHandled.reaction',
+        CommandEvents.HANDLED_REACTION,
         senderJid,
         COMMAND_COOLDOWN_EMOJI,
         message.key,
@@ -93,7 +95,7 @@ export class CommandService implements OnModuleInit {
 
     this.setCooldown(command, senderJid, isGroupMessage);
 
-    this.eventEmitter.emit('whatsapp.commandHandled.message', {
+    this.eventEmitter.emit(CommandEvents.HANDLED_REACTION, {
       jid: senderJid,
       message: result,
       quoted: message,
@@ -123,7 +125,6 @@ export class CommandService implements OnModuleInit {
       cooldown = command.getPersonalCooldown() ?? defaultPersonalCooldown;
     }
 
-    this.logger.log(`Setting cooldown for ${command.getName()} in ${cooldown}`);
     if (!cooldown) {
       return;
     }

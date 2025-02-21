@@ -11,6 +11,7 @@ import makeWASocket, {
   WAMessage,
 } from '@whiskeysockets/baileys';
 import { UsersService } from 'src/users/users.service';
+import { WhatsappEvents } from './enums/whatsapp-events.enum';
 
 @Injectable()
 export class WhatsappService {
@@ -82,7 +83,7 @@ export class WhatsappService {
         }
 
         this.eventEmitter.emit(
-          'whatsapp.message',
+          WhatsappEvents.IncomingMessage,
           message,
           this.isGroupMessage(message),
         );

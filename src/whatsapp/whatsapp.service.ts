@@ -59,16 +59,16 @@ export class WhatsappService {
   }
 
   private async registerEvents(): Promise<void> {
-    this.socket.ev.on('messages.upsert', async (message) => {
-      const shouldHandleMessage = await this.shouldHandleMessage(
-        message.messages[0],
-      );
+    this.socket.ev.on('messages.upsert', async (upsert) => {
+      upsert.messages.forEach(async (message) => {
+        const shouldHandleMessage = await this.shouldHandleMessage(message);
 
-      if (!shouldHandleMessage) {
-        return;
-      }
+        if (!shouldHandleMessage) {
+          return;
+        }
 
-      this.eventEmitter.emit('whatsapp.message', message.messages);
+        this.eventEmitter.emit('whatsapp.message', message);
+      });
     });
 
     this.socket.ev.on('creds.update', this.saveCreds);
@@ -120,8 +120,6 @@ export class WhatsappService {
         await this.doesSenderBelongsToGroup(senderJid);
 
       if (!doesSenderBelongsToGroup) {
-        this.logger.log('Sender does not belong to group');
-
         return;
       }
     }

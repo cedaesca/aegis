@@ -3,6 +3,10 @@ import { IsCommand } from '../decorators/is-command.decorator';
 import { CommandService } from '../command.service';
 import { COMMAND_NOT_FOUND_MESSAGE } from '../constants/general-constants';
 import { Command } from '../core/command';
+import {
+  ReplyAction,
+  ReplyActionType,
+} from '../interfaces/reply-action.interface';
 
 @Injectable()
 @IsCommand()
@@ -14,24 +18,40 @@ export class HelpCommand extends Command {
     super();
   }
 
-  public async execute(args: any[]): Promise<string> {
+  public async execute(args: string[]): Promise<ReplyAction> {
     const commandName = args[0];
 
     if (commandName) {
       const command = this.commandService.getCommand(commandName);
 
       if (!command) {
-        return COMMAND_NOT_FOUND_MESSAGE;
+        return {
+          private: {
+            text: COMMAND_NOT_FOUND_MESSAGE,
+            type: ReplyActionType.Message,
+          },
+        };
       }
 
-      return `*Comando: ${command.getName()}*\n\n${command.getDescription()}\n\n${command.getUsage()}`;
+      return {
+        private: {
+          text: command.getUsage(),
+          type: ReplyActionType.Message,
+        },
+      };
     }
 
     const commands = this.commandService.getCommands();
-
-    return commands
-      .map((command) => `/${command.getName()} - ${command.getDescription()}`)
+    const mappedCommands = commands
+      .map((command) => `*${command.getName()}*: ${command.getDescription()}`)
       .join('\n');
+
+    return {
+      private: {
+        text: mappedCommands,
+        type: ReplyActionType.Message,
+      },
+    };
   }
 
   public getUsage(): string {

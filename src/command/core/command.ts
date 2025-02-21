@@ -4,6 +4,7 @@ import {
 } from '../constants/general-constants';
 import { CommandAuthorization } from '../enums/command-authorization.enum';
 import { CommandVisibility } from '../enums/command-visibility.enum';
+import { ReplyAction } from '../interfaces/reply-action.interface';
 
 export abstract class Command {
   protected name = 'command';
@@ -17,7 +18,7 @@ export abstract class Command {
   private readonly defaultPersonalCooldown = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
   private readonly defaultGroupCooldown = COMMAND_DEFAULT_GROUP_COOLDOWN;
 
-  abstract execute(args: any[]): Promise<string>;
+  abstract execute(args: string[]): Promise<ReplyAction>;
 
   public isPublicOnly(): boolean {
     return this.visibility === CommandVisibility.Public;

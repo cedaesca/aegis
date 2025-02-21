@@ -16,14 +16,12 @@ import {
 export abstract class Command {
   protected name = 'command';
   protected description = 'Command description';
-  protected groupCooldown?: number = null;
-  protected personalCooldown?: number = null;
+  protected groupCooldown? = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
+  protected personalCooldown? = COMMAND_DEFAULT_GROUP_COOLDOWN;
   protected globalCooldown?: number = null;
   protected visibility: CommandVisibility = CommandVisibility.All;
   protected authorization: CommandAuthorization = CommandAuthorization.Everyone;
-
-  private readonly defaultPersonalCooldown = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
-  private readonly defaultGroupCooldown = COMMAND_DEFAULT_GROUP_COOLDOWN;
+  protected enforceGroupCooldown = false;
 
   abstract execute(args: string[], sender: User): Promise<ReplyAction>;
 
@@ -44,11 +42,11 @@ export abstract class Command {
   }
 
   public getPersonalCooldown(): number | null {
-    return this.personalCooldown || this.defaultPersonalCooldown;
+    return this.personalCooldown;
   }
 
   public getGroupCooldown(): number | null {
-    return this.groupCooldown || this.defaultGroupCooldown;
+    return this.groupCooldown;
   }
 
   public getGlobalCooldown(): number | null {
@@ -57,6 +55,10 @@ export abstract class Command {
 
   public isAdminsOnly(): boolean {
     return this.authorization === CommandAuthorization.Admin;
+  }
+
+  public shouldEnforceGroupCooldown(): boolean {
+    return this.enforceGroupCooldown;
   }
 
   protected getCommandApprovedReactionAction(): {

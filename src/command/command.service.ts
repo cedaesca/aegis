@@ -17,6 +17,7 @@ import { WhatsappEvents } from 'src/whatsapp/enums/whatsapp-events.enum';
 import { Command } from './core/command';
 import { ReplyActionType } from './interfaces/reply-action.interface';
 import { UsersService } from 'src/users/users.service';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class CommandService implements OnModuleInit {
@@ -30,6 +31,7 @@ export class CommandService implements OnModuleInit {
     @Inject(REDIS_CLIENT_KEY)
     private readonly redisClient: Redis,
     private readonly usersService: UsersService,
+    private readonly configService: ConfigService,
   ) {}
 
   onModuleInit() {
@@ -111,7 +113,11 @@ export class CommandService implements OnModuleInit {
       return;
     }
 
-    const isOnCooldown = await this.isOnCooldown(command, senderJid);
+    const isOnCooldown = await this.isOnCooldown(
+      command,
+      senderJid,
+      isGroupMessage,
+    );
 
     if (isOnCooldown) {
       this.eventEmitter.emit(
@@ -186,10 +192,20 @@ export class CommandService implements OnModuleInit {
     jid: string,
     isGroup: boolean,
   ): Promise<void> {
-    const key = this.getCooldownKey(command, jid);
+    const individualKey = this.getCooldownKey(command, jid);
+
+    const groupKey = this.getCooldownKey(
+      command,
+      this.configService.get('GROUP_ID'),
+    );
+
+    let key = individualKey;
+
     let cooldown = null;
 
-    if (isGroup) {
+    if (isGroup && command.shouldEnforceGroupCooldown()) {
+      key = groupKey;
+
       cooldown = command.getGroupCooldown();
     } else {
       cooldown = command.getPersonalCooldown();
@@ -202,8 +218,23 @@ export class CommandService implements OnModuleInit {
     this.redisClient.set(key, '1', 'EX', cooldown);
   }
 
-  private async isOnCooldown(command: Command, jid: string): Promise<boolean> {
-    const key = this.getCooldownKey(command, jid);
+  private async isOnCooldown(
+    command: Command,
+    jid: string,
+    isGroup: boolean,
+  ): Promise<boolean> {
+    const individualKey = this.getCooldownKey(command, jid);
+
+    const groupKey = this.getCooldownKey(
+      command,
+      this.configService.get('GROUP_ID'),
+    );
+
+    let key = individualKey;
+
+    if (command.shouldEnforceGroupCooldown() && isGroup) {
+      key = groupKey;
+    }
 
     const exists = await this.redisClient.exists(key);
 

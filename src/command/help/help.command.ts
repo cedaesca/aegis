@@ -13,6 +13,7 @@ import {
 export class HelpCommand extends Command {
   protected name = 'ayuda';
   protected description = 'Muestra todos los comandos disponibles.';
+  protected enforceGroupCooldown = true;
 
   constructor(private readonly commandService: CommandService) {
     super();

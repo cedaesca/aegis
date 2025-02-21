@@ -12,6 +12,7 @@ export class CreditsCommand extends Command {
   protected name = 'creditos';
   protected description = 'Muestra información sobre el desarrollador.';
   protected groupCooldown = 120;
+  protected enforceGroupCooldown = true;
 
   public async execute(): Promise<ReplyAction> {
     return {

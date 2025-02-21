@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Command } from '../core/command';
 import { IsCommand } from '../decorators/is-command.decorator';
 import { ReplyAction } from '../interfaces/reply-action.interface';

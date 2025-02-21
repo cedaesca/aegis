@@ -7,12 +7,12 @@ services:
     environment:
       NODE_ENV: production
       MYSQL_HOST: db
-      MYSQL_PORT: 3306
-      MYSQL_USER: root
-      MYSQL_PASSWORD: root
+      MYSQL_PORT: 3307
+      MYSQL_USER: user_aegis
+      MYSQL_PASSWORD: passwordloka
       MYSQL_DATABASE: aegis
       REDIS_HOST: redis
-      REDIS_PORT: 6379
+      REDIS_PORT: 6380
     ports:
       - "3000:3000"
     depends_on:
@@ -25,18 +25,18 @@ services:
     image: mysql:8.0
     container_name: aegis_mysql_db
     environment:
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: passwordloka
       MYSQL_DATABASE: aegis
     volumes:
       - db_data:/var/lib/mysql
     ports:
-      - "3306:3306"
+      - "3307:3306"
 
   redis:
     image: redis:latest
     container_name: aegis_redis_server
     ports:
-      - "6379:6379"
+      - "6380:6379"
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:latest
@@ -45,7 +45,7 @@ services:
       PMA_HOST: db
       PMA_PORT: 3306
     ports:
-      - "8080:80"
+      - "8081:80"
     depends_on:
       - db
     profiles:

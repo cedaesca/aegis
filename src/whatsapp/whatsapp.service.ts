@@ -67,7 +67,11 @@ export class WhatsappService {
           return;
         }
 
-        this.eventEmitter.emit('whatsapp.message', message);
+        this.eventEmitter.emit(
+          'whatsapp.message',
+          message,
+          this.isGroupMessage(message),
+        );
       });
     });
 
@@ -108,7 +112,7 @@ export class WhatsappService {
 
   private async shouldHandleMessage(message: WAMessage): Promise<boolean> {
     const senderJid = message.key.remoteJid;
-    const isGroupMessage = senderJid.includes('-');
+    const isGroupMessage = this.isGroupMessage(message);
     const isMe = message.key.fromMe;
 
     if (isMe) {
@@ -120,11 +124,15 @@ export class WhatsappService {
         await this.doesSenderBelongsToGroup(senderJid);
 
       if (!doesSenderBelongsToGroup) {
-        return;
+        return false;
       }
     }
 
     return true;
+  }
+
+  private isGroupMessage(message: WAMessage): boolean {
+    return message.key.remoteJid.includes('-');
   }
 
   private async syncGroupParticipants() {

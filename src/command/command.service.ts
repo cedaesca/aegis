@@ -24,7 +24,10 @@ export class CommandService implements OnModuleInit {
   }
 
   @OnEvent('whatsapp.message')
-  public async handleIncomingMessage(message: WAMessage): Promise<void> {
+  public async handleIncomingMessage(
+    message: WAMessage,
+    isGroupMessage: boolean,
+  ): Promise<void> {
     const senderJid = message.key.remoteJid;
     const incomingMessage = message.message.conversation;
     const commandName = incomingMessage.split(' ')[0].slice(1);

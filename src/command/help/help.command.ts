@@ -9,6 +9,9 @@ import { COMMAND_NOT_FOUND_MESSAGE } from '../constants/general-constants';
 export class HelpCommand implements Command {
   private readonly name = 'ayuda';
   private readonly description = 'Muestra todos los comandos disponibles.';
+  private readonly globalCooldown = 60;
+  private readonly personalCooldown = 10;
+  private readonly publicOnly = false;
 
   constructor(private readonly commandService: CommandService) {}
 
@@ -42,5 +45,17 @@ export class HelpCommand implements Command {
 
   public getUsage(): string {
     return `*/${this.name}*\n*/${this.name}* _[comando]_\n\nEjemplo: _/${this.name} rep_`;
+  }
+
+  public getGlobalCooldown(): number | null {
+    return this.globalCooldown;
+  }
+
+  public getPersonalCooldown(): number | null {
+    return this.personalCooldown;
+  }
+
+  public isPublicOnly(): boolean {
+    return this.publicOnly;
   }
 }

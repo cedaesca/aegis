@@ -7,3 +7,4 @@ export const COMMAND_PUBLIC_ONLY_MESSAGE =
   'Este comando solo puede utilizarse en el grupo.';
 export const COMMAND_COOLDOWN_EMOJI = '⏳';
 export const COMMAND_DEFAULT_PERSONAL_COOLDOWN = 10;
+export const COMMAND_DEFAULT_GROUP_COOLDOWN = 60;

@@ -1,5 +1,4 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { Command } from './interfaces/command.interface';
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import {
   COMMAND_COOLDOWN_EMOJI,
@@ -15,6 +14,7 @@ import Redis from 'ioredis';
 import { REDIS_CLIENT_KEY } from 'src/redis/redis.constants';
 import { CommandEvents } from './enums/command-events.enum';
 import { WhatsappEvents } from 'src/whatsapp/enums/whatsapp-events.enum';
+import { Command } from './core/command';
 
 @Injectable()
 export class CommandService implements OnModuleInit {

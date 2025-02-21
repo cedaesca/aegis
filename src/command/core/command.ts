@@ -11,7 +11,7 @@ export abstract class Command {
   protected groupCooldown?: number = null;
   protected personalCooldown?: number = null;
   protected globalCooldown?: number = null;
-  protected visibility: CommandVisibility = CommandVisibility.Public;
+  protected visibility: CommandVisibility = CommandVisibility.All;
   protected authorization: CommandAuthorization = CommandAuthorization.Everyone;
 
   private readonly defaultPersonalCooldown = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
@@ -19,35 +19,35 @@ export abstract class Command {
 
   abstract execute(args: any[]): Promise<string>;
 
-  protected isPublicOnly(): boolean {
+  public isPublicOnly(): boolean {
     return this.visibility === CommandVisibility.Public;
   }
 
-  protected getDescription(): string {
+  public getDescription(): string {
     return this.description;
   }
 
-  protected getName(): string {
+  public getName(): string {
     return this.name;
   }
 
-  protected getUsage(): string {
+  public getUsage(): string {
     return `/${this.name}`;
   }
 
-  protected getPersonalCooldown(): number | null {
+  public getPersonalCooldown(): number | null {
     return this.personalCooldown || this.defaultPersonalCooldown;
   }
 
-  protected getGroupCooldown(): number | null {
+  public getGroupCooldown(): number | null {
     return this.groupCooldown || this.defaultGroupCooldown;
   }
 
-  protected getGlobalCooldown(): number | null {
+  public getGlobalCooldown(): number | null {
     return this.globalCooldown;
   }
 
-  protected isAdminsOnly(): boolean {
+  public isAdminsOnly(): boolean {
     return this.authorization === CommandAuthorization.Admin;
   }
 }

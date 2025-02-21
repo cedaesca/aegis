@@ -5,3 +5,5 @@ export const COMMAND_NOT_FOUND_MESSAGE =
 export const COMMAND_NOT_FOUND_EMOJI = '❓';
 export const COMMAND_PUBLIC_ONLY_MESSAGE =
   'Este comando solo puede utilizarse en el grupo.';
+export const COMMAND_COOLDOWN_EMOJI = '⏳';
+export const COMMAND_DEFAULT_PERSONAL_COOLDOWN = 10;

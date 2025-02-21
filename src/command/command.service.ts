@@ -2,6 +2,8 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Command } from './interfaces/command.interface';
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import {
+  COMMAND_COOLDOWN_EMOJI,
+  COMMAND_DEFAULT_PERSONAL_COOLDOWN,
   COMMAND_NOT_FOUND_EMOJI,
   COMMAND_NOT_FOUND_MESSAGE,
   COMMAND_PUBLIC_ONLY_MESSAGE,
@@ -72,11 +74,24 @@ export class CommandService implements OnModuleInit {
       return;
     }
 
+    const isOnCooldown = await this.isOnCooldown(command, senderJid);
+
+    if (isOnCooldown) {
+      this.eventEmitter.emit(
+        'whatsapp.commandHandled.reaction',
+        senderJid,
+        COMMAND_COOLDOWN_EMOJI,
+        message.key,
+      );
+
+      return;
+    }
+
     const args = incomingMessage.split(' ').slice(1);
 
-    this.logger.log(`Handling command ${commandName} with args ${args}`);
-
     const result = await command.execute(args);
+
+    this.setCooldown(command, senderJid, isGroupMessage);
 
     this.eventEmitter.emit('whatsapp.commandHandled.message', {
       jid: senderJid,
@@ -91,6 +106,45 @@ export class CommandService implements OnModuleInit {
 
   public getCommands(): Command[] {
     return Array.from(this.commands.values());
+  }
+
+  private async setCooldown(
+    command: Command,
+    jid: string,
+    isGroup: boolean,
+  ): Promise<void> {
+    const key = this.getCooldownKey(command, jid);
+    let cooldown = null;
+    const defaultPersonalCooldown = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
+
+    if (isGroup) {
+      cooldown = command.getGroupCooldown();
+    } else {
+      cooldown = command.getPersonalCooldown() ?? defaultPersonalCooldown;
+    }
+
+    this.logger.log(`Setting cooldown for ${command.getName()} in ${cooldown}`);
+    if (!cooldown) {
+      return;
+    }
+
+    this.redisClient.set(key, '1', 'EX', cooldown);
+  }
+
+  private async isOnCooldown(command: Command, jid: string): Promise<boolean> {
+    const key = this.getCooldownKey(command, jid);
+
+    const exists = await this.redisClient.exists(key);
+
+    if (exists === 1) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private getCooldownKey(command: Command, jid: string): string {
+    return `cooldown:${command.getName()}:${jid}`;
   }
 
   private discoverCommands(): Command[] {

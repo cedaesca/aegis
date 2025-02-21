@@ -3,7 +3,8 @@ export interface Command {
   getName(): string;
   getDescription(): string;
   getUsage(): string;
-  getGlobalCooldown(): number | null;
   getPersonalCooldown(): number | null;
+  getGroupCooldown(): number | null;
+  getGlobalCooldown(): number | null;
   isPublicOnly(): boolean;
 }

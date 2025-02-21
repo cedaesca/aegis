@@ -37,7 +37,7 @@ export class WhatsappService {
     this.registerEvents();
   }
 
-  @OnEvent('whatsapp.commandHandled')
+  @OnEvent('whatsapp.commandHandled.message')
   public async sendText({
     jid,
     message,
@@ -48,6 +48,20 @@ export class WhatsappService {
     quoted: WAMessage;
   }) {
     this.sendMessage(jid, { text: message }, quoted);
+  }
+
+  @OnEvent('whatsapp.commandHandled.reaction')
+  public async reactToMessage(
+    jid: string,
+    reaction: string,
+    messageKey: object,
+  ) {
+    this.socket.sendMessage(jid, {
+      react: {
+        text: reaction,
+        key: messageKey,
+      },
+    });
   }
 
   private async sendMessage(

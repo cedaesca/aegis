@@ -2,7 +2,9 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Command } from './interfaces/command.interface';
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import {
+  COMMAND_NOT_FOUND_EMOJI,
   COMMAND_NOT_FOUND_MESSAGE,
+  COMMAND_PUBLIC_ONLY_MESSAGE,
   IS_COMMAND_METAKEY,
 } from './constants/general-constants';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
@@ -37,10 +39,34 @@ export class CommandService implements OnModuleInit {
     const commandName = incomingMessage.split(' ')[0].slice(1);
     const command = this.getCommand(commandName);
 
-    if (!incomingMessage || !incomingMessage.startsWith('/') || !command) {
-      this.eventEmitter.emit('whatsapp.commandHandled', {
+    if (!incomingMessage || !incomingMessage.startsWith('/')) {
+      return;
+    }
+
+    if (!command) {
+      if (isGroupMessage) {
+        this.eventEmitter.emit(
+          'whatsapp.commandHandled.reaction',
+          senderJid,
+          COMMAND_NOT_FOUND_EMOJI,
+          message.key,
+        );
+
+        return;
+      }
+
+      this.eventEmitter.emit('whatsapp.commandHandled.message', {
         jid: senderJid,
         message: COMMAND_NOT_FOUND_MESSAGE,
+      });
+
+      return;
+    }
+
+    if (command.isPublicOnly() && !isGroupMessage) {
+      this.eventEmitter.emit('whatsapp.commandHandled.message', {
+        jid: senderJid,
+        message: COMMAND_PUBLIC_ONLY_MESSAGE,
       });
 
       return;
@@ -52,7 +78,7 @@ export class CommandService implements OnModuleInit {
 
     const result = await command.execute(args);
 
-    this.eventEmitter.emit('whatsapp.commandHandled', {
+    this.eventEmitter.emit('whatsapp.commandHandled.message', {
       jid: senderJid,
       message: result,
       quoted: message,

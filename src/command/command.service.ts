@@ -1,12 +1,20 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Command } from './interfaces/command.interface';
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import {
+  COMMAND_COOLDOWN_EMOJI,
+  COMMAND_DEFAULT_PERSONAL_COOLDOWN,
+  COMMAND_NOT_FOUND_EMOJI,
   COMMAND_NOT_FOUND_MESSAGE,
+  COMMAND_PUBLIC_ONLY_MESSAGE,
   IS_COMMAND_METAKEY,
 } from './constants/general-constants';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { WAMessage } from '@whiskeysockets/baileys';
+import Redis from 'ioredis';
+import { REDIS_CLIENT_KEY } from 'src/redis/redis.constants';
+import { CommandEvents } from './enums/command-events.enum';
+import { WhatsappEvents } from 'src/whatsapp/enums/whatsapp-events.enum';
 
 @Injectable()
 export class CommandService implements OnModuleInit {
@@ -17,21 +25,41 @@ export class CommandService implements OnModuleInit {
     private readonly discoveryService: DiscoveryService,
     private readonly reflector: Reflector,
     private readonly eventEmitter: EventEmitter2,
+    @Inject(REDIS_CLIENT_KEY)
+    private readonly redisClient: Redis,
   ) {}
 
   onModuleInit() {
     this.organizeCommands();
   }
 
-  @OnEvent('whatsapp.message')
-  public async handleIncomingMessage(message: WAMessage): Promise<void> {
+  @OnEvent(WhatsappEvents.IncomingMessage)
+  public async handleIncomingMessage(
+    message: WAMessage,
+    isGroupMessage: boolean,
+  ): Promise<void> {
     const senderJid = message.key.remoteJid;
     const incomingMessage = message.message.conversation;
     const commandName = incomingMessage.split(' ')[0].slice(1);
     const command = this.getCommand(commandName);
 
-    if (!incomingMessage || !incomingMessage.startsWith('/') || !command) {
-      this.eventEmitter.emit('whatsapp.commandHandled', {
+    if (!incomingMessage || !incomingMessage.startsWith('/')) {
+      return;
+    }
+
+    if (!command) {
+      if (isGroupMessage) {
+        this.eventEmitter.emit(
+          CommandEvents.HANDLED_REACTION,
+          senderJid,
+          COMMAND_NOT_FOUND_EMOJI,
+          message.key,
+        );
+
+        return;
+      }
+
+      this.eventEmitter.emit(CommandEvents.HANDLED_MESSAGE, {
         jid: senderJid,
         message: COMMAND_NOT_FOUND_MESSAGE,
       });
@@ -39,13 +67,35 @@ export class CommandService implements OnModuleInit {
       return;
     }
 
-    const args = incomingMessage.split(' ').slice(1);
+    if (command.isPublicOnly() && !isGroupMessage) {
+      this.eventEmitter.emit(CommandEvents.HANDLED_MESSAGE, {
+        jid: senderJid,
+        message: COMMAND_PUBLIC_ONLY_MESSAGE,
+      });
 
-    this.logger.log(`Handling command ${commandName} with args ${args}`);
+      return;
+    }
+
+    const isOnCooldown = await this.isOnCooldown(command, senderJid);
+
+    if (isOnCooldown) {
+      this.eventEmitter.emit(
+        CommandEvents.HANDLED_REACTION,
+        senderJid,
+        COMMAND_COOLDOWN_EMOJI,
+        message.key,
+      );
+
+      return;
+    }
+
+    const args = incomingMessage.split(' ').slice(1);
 
     const result = await command.execute(args);
 
-    this.eventEmitter.emit('whatsapp.commandHandled', {
+    this.setCooldown(command, senderJid, isGroupMessage);
+
+    this.eventEmitter.emit(CommandEvents.HANDLED_MESSAGE, {
       jid: senderJid,
       message: result,
       quoted: message,
@@ -58,6 +108,44 @@ export class CommandService implements OnModuleInit {
 
   public getCommands(): Command[] {
     return Array.from(this.commands.values());
+  }
+
+  private async setCooldown(
+    command: Command,
+    jid: string,
+    isGroup: boolean,
+  ): Promise<void> {
+    const key = this.getCooldownKey(command, jid);
+    let cooldown = null;
+    const defaultPersonalCooldown = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
+
+    if (isGroup) {
+      cooldown = command.getGroupCooldown();
+    } else {
+      cooldown = command.getPersonalCooldown() ?? defaultPersonalCooldown;
+    }
+
+    if (!cooldown) {
+      return;
+    }
+
+    this.redisClient.set(key, '1', 'EX', cooldown);
+  }
+
+  private async isOnCooldown(command: Command, jid: string): Promise<boolean> {
+    const key = this.getCooldownKey(command, jid);
+
+    const exists = await this.redisClient.exists(key);
+
+    if (exists === 1) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private getCooldownKey(command: Command, jid: string): string {
+    return `cooldown:${command.getName()}:${jid}`;
   }
 
   private discoverCommands(): Command[] {

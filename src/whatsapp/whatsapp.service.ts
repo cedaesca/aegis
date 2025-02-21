@@ -11,6 +11,8 @@ import makeWASocket, {
   WAMessage,
 } from '@whiskeysockets/baileys';
 import { UsersService } from 'src/users/users.service';
+import { WhatsappEvents } from './enums/whatsapp-events.enum';
+import { CommandEvents } from 'src/command/enums/command-events.enum';
 
 @Injectable()
 export class WhatsappService {
@@ -37,7 +39,7 @@ export class WhatsappService {
     this.registerEvents();
   }
 
-  @OnEvent('whatsapp.commandHandled')
+  @OnEvent(CommandEvents.HANDLED_MESSAGE)
   public async sendText({
     jid,
     message,
@@ -48,6 +50,20 @@ export class WhatsappService {
     quoted: WAMessage;
   }) {
     this.sendMessage(jid, { text: message }, quoted);
+  }
+
+  @OnEvent(CommandEvents.HANDLED_REACTION)
+  public async reactToMessage(
+    jid: string,
+    reaction: string,
+    messageKey: object,
+  ) {
+    this.socket.sendMessage(jid, {
+      react: {
+        text: reaction,
+        key: messageKey,
+      },
+    });
   }
 
   private async sendMessage(
@@ -67,7 +83,11 @@ export class WhatsappService {
           return;
         }
 
-        this.eventEmitter.emit('whatsapp.message', message);
+        this.eventEmitter.emit(
+          WhatsappEvents.IncomingMessage,
+          message,
+          this.isGroupMessage(message),
+        );
       });
     });
 
@@ -108,7 +128,7 @@ export class WhatsappService {
 
   private async shouldHandleMessage(message: WAMessage): Promise<boolean> {
     const senderJid = message.key.remoteJid;
-    const isGroupMessage = senderJid.includes('-');
+    const isGroupMessage = this.isGroupMessage(message);
     const isMe = message.key.fromMe;
 
     if (isMe) {
@@ -120,11 +140,15 @@ export class WhatsappService {
         await this.doesSenderBelongsToGroup(senderJid);
 
       if (!doesSenderBelongsToGroup) {
-        return;
+        return false;
       }
     }
 
     return true;
+  }
+
+  private isGroupMessage(message: WAMessage): boolean {
+    return message.key.remoteJid.includes('-');
   }
 
   private async syncGroupParticipants() {

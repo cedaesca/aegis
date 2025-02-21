@@ -16,8 +16,8 @@ import { InteractionContext } from '../interfaces/interaction-context.interface'
 export abstract class Command {
   protected name = 'command';
   protected description = 'Command description';
-  protected groupCooldown? = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
-  protected personalCooldown? = COMMAND_DEFAULT_GROUP_COOLDOWN;
+  protected groupCooldown? = COMMAND_DEFAULT_GROUP_COOLDOWN;
+  protected personalCooldown? = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
   protected globalCooldown?: number = null;
   protected visibility: CommandVisibility = CommandVisibility.All;
   protected authorization: CommandAuthorization = CommandAuthorization.Everyone;

@@ -55,7 +55,7 @@ export class AegisCommand extends Command {
   }
 
   public getUsage(): string {
-    return `*/${this.name}* block _@participante_ - Bloquea a un participante de interactuar con Aegis.\n\n*/${this.name}* unblock _@participante_ - Permite a un participante interactuar con Aegis nuevamente.\n*/${this.name}* _blocklist_ - Muestra la lista de participantes bloqueados.`;
+    return `Con el comando _${this.name}_ puedes cambiar la configuración de Aegis y determinar de qué manera interactuan los participantes.\n\n/${this.name} block _@participante_ - Bloquea a un participante de interactuar con Aegis.\n\n/${this.name} unblock _@participante_ - Permite a un participante interactuar con Aegis nuevamente.`;
   }
 
   private async block(target: string): Promise<ReplyAction> {

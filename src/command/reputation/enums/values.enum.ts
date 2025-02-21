@@ -1,4 +1,4 @@
 export enum Values {
-  Positive = '+',
-  Negative = '-',
+  Positive = 'positiva',
+  Negative = 'negativa',
 }

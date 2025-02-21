@@ -56,6 +56,6 @@ export class HelpCommand extends Command {
   }
 
   public getUsage(): string {
-    return `*/${this.name}*\n*/${this.name}* _[comando]_\n\nEjemplo: _/${this.name} rep_`;
+    return `Con el comando _${this.name}_ puedes saber cómo interactuar con Aegis.\n\n/${this.name}\n\n/${this.name} _[comando]_\n\nEjemplo: _/${this.name} rep_`;
   }
 }

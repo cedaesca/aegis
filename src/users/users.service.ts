@@ -107,4 +107,16 @@ export class UsersService {
 
     return users;
   }
+
+  public async isAdmin(jid: string): Promise<boolean> {
+    const user = await this.userRepository.findOne({
+      where: { jid },
+    });
+
+    if (!user) {
+      return false;
+    }
+
+    return user.isAdmin;
+  }
 }

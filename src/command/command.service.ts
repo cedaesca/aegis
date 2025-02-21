@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import {
   COMMAND_COOLDOWN_EMOJI,
+  COMMAND_FORBIDDEN_EMOJI,
   COMMAND_NOT_FOUND_EMOJI,
   COMMAND_NOT_FOUND_MESSAGE,
   COMMAND_PUBLIC_ONLY_MESSAGE,
@@ -15,6 +16,7 @@ import { CommandEvents } from './enums/command-events.enum';
 import { WhatsappEvents } from 'src/whatsapp/enums/whatsapp-events.enum';
 import { Command } from './core/command';
 import { ReplyActionType } from './interfaces/reply-action.interface';
+import { UsersService } from 'src/users/users.service';
 
 @Injectable()
 export class CommandService implements OnModuleInit {
@@ -27,6 +29,7 @@ export class CommandService implements OnModuleInit {
     private readonly eventEmitter: EventEmitter2,
     @Inject(REDIS_CLIENT_KEY)
     private readonly redisClient: Redis,
+    private readonly usersService: UsersService,
   ) {}
 
   onModuleInit() {
@@ -44,6 +47,7 @@ export class CommandService implements OnModuleInit {
       message.message?.extendedTextMessage?.text;
     const commandName = incomingMessage.split(' ')[0].slice(1);
     const command = this.getCommand(commandName);
+    const isSenderAdmin = await this.usersService.isAdmin(senderJid);
 
     if (message.message?.extendedTextMessage?.contextInfo?.mentionedJid) {
       incomingMessage = this.replaceMentionWithJid(
@@ -72,6 +76,17 @@ export class CommandService implements OnModuleInit {
         jid: senderJid,
         message: COMMAND_NOT_FOUND_MESSAGE,
       });
+
+      return;
+    }
+
+    if (command.isAdminsOnly() && !isSenderAdmin) {
+      this.eventEmitter.emit(
+        CommandEvents.HANDLED_REACTION,
+        senderJid,
+        COMMAND_FORBIDDEN_EMOJI,
+        message.key,
+      );
 
       return;
     }

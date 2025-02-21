@@ -12,6 +12,7 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys';
 import { UsersService } from 'src/users/users.service';
 import { WhatsappEvents } from './enums/whatsapp-events.enum';
+import { CommandEvents } from 'src/command/enums/command-events.enum';
 
 @Injectable()
 export class WhatsappService {
@@ -38,7 +39,7 @@ export class WhatsappService {
     this.registerEvents();
   }
 
-  @OnEvent('whatsapp.commandHandled.message')
+  @OnEvent(CommandEvents.HANDLED_MESSAGE)
   public async sendText({
     jid,
     message,
@@ -51,7 +52,7 @@ export class WhatsappService {
     this.sendMessage(jid, { text: message }, quoted);
   }
 
-  @OnEvent('whatsapp.commandHandled.reaction')
+  @OnEvent(CommandEvents.HANDLED_REACTION)
   public async reactToMessage(
     jid: string,
     reaction: string,

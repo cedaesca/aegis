@@ -95,7 +95,7 @@ export class CommandService implements OnModuleInit {
 
     this.setCooldown(command, senderJid, isGroupMessage);
 
-    this.eventEmitter.emit(CommandEvents.HANDLED_REACTION, {
+    this.eventEmitter.emit(CommandEvents.HANDLED_MESSAGE, {
       jid: senderJid,
       message: result,
       quoted: message,

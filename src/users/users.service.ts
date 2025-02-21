@@ -11,14 +11,22 @@ export class UsersService {
   constructor(
     @InjectRepository(Reputation)
     private reputationRepository: Repository<Reputation>,
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
   ) {}
 
-  public async createUser(jid: string): Promise<User> {
+  public async createUser(properties: {
+    jid: string;
+    isAdmin: boolean;
+  }): Promise<User> {
     const user = new User();
 
-    user.jid = jid;
+    user.jid = properties.jid;
+    user.isAdmin = properties.isAdmin;
 
-    return;
+    await this.userRepository.save(user);
+
+    return user;
   }
 
   public setUser(user: User): this {
@@ -72,5 +80,31 @@ export class UsersService {
       positive: positiveReputations,
       negative: negativeReputations,
     };
+  }
+
+  public async createOrUpdateUsers(
+    participants: {
+      jid: string;
+      isAdmin: boolean;
+    }[],
+  ): Promise<User[]> {
+    const users = await Promise.all(
+      participants.map(async (participant) => {
+        const user = await this.userRepository.findOne({
+          where: { jid: participant.jid },
+        });
+
+        if (!user) {
+          return this.createUser({
+            jid: participant.jid,
+            isAdmin: participant.isAdmin,
+          });
+        }
+
+        return user;
+      }),
+    );
+
+    return users;
   }
 }

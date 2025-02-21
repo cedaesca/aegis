@@ -24,16 +24,11 @@ export class CommandService implements OnModuleInit {
   }
 
   @OnEvent('whatsapp.message')
-  public async handleIncomingMessage(messages: WAMessage[]): Promise<void> {
-    const isMe = messages[0].key.fromMe;
-    const senderJid = messages[0].key.remoteJid;
-    const incomingMessage = messages[0].message.conversation;
+  public async handleIncomingMessage(message: WAMessage): Promise<void> {
+    const senderJid = message.key.remoteJid;
+    const incomingMessage = message.message.conversation;
     const commandName = incomingMessage.split(' ')[0].slice(1);
     const command = this.getCommand(commandName);
-
-    if (isMe) {
-      return;
-    }
 
     if (!incomingMessage || !incomingMessage.startsWith('/') || !command) {
       this.eventEmitter.emit('whatsapp.commandHandled', {
@@ -53,6 +48,7 @@ export class CommandService implements OnModuleInit {
     this.eventEmitter.emit('whatsapp.commandHandled', {
       jid: senderJid,
       message: result,
+      quoted: message,
     });
   }
 

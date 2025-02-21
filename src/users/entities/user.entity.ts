@@ -16,6 +16,9 @@ export class User {
   @Column({ unique: true })
   jid: string;
 
+  @Column({ default: false })
+  isAdmin: boolean;
+
   @OneToMany(() => Reputation, (reputation) => reputation.receiver)
   receivedReputations: Reputation[];
 

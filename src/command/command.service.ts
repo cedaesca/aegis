@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Command } from './interfaces/command.interface';
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import {
@@ -7,6 +7,8 @@ import {
 } from './constants/general-constants';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { WAMessage } from '@whiskeysockets/baileys';
+import Redis from 'ioredis';
+import { REDIS_CLIENT_KEY } from 'src/redis/redis.constants';
 
 @Injectable()
 export class CommandService implements OnModuleInit {
@@ -17,6 +19,8 @@ export class CommandService implements OnModuleInit {
     private readonly discoveryService: DiscoveryService,
     private readonly reflector: Reflector,
     private readonly eventEmitter: EventEmitter2,
+    @Inject(REDIS_CLIENT_KEY)
+    private readonly redisClient: Redis,
   ) {}
 
   onModuleInit() {

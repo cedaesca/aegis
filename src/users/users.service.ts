@@ -15,6 +15,10 @@ export class UsersService {
     private userRepository: Repository<User>,
   ) {}
 
+  public getUser(): User {
+    return this.user;
+  }
+
   public async createUser(properties: {
     jid: string;
     isAdmin: boolean;

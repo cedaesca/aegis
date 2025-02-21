@@ -59,7 +59,7 @@ export class ReputationCommand extends Command {
 
     const targetUser = await this.usersService.getUserByJid(target);
 
-    if (!targetUser) {
+    if (!targetUser || targetUser.id === this.usersService.getUser().id) {
       return { private: this.getCommandErrorReactionAction() };
     }
 

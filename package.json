@@ -27,6 +27,7 @@
     "@nestjs/cqrs": "^10.2.8",
     "@nestjs/event-emitter": "^2.1.1",
     "@nestjs/platform-express": "^10.0.0",
+    "@nestjs/typeorm": "^11.0.0",
     "@whiskeysockets/baileys": "^6.7.9",
     "joi": "^17.13.3",
     "mysql2": "^3.12.0",

@@ -7,6 +7,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { CommandModule } from './command/command.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
         entities: [__dirname + '/../**/*.entity{.ts,.js}'],
+        autoLoadEntities: true,
         synchronize:
           configService.get<string>('NODE_ENV') === 'production'
             ? false
@@ -31,6 +33,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
     EventEmitterModule.forRoot(),
     WhatsappModule,
     CommandModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

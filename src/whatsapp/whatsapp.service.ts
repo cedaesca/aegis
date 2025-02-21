@@ -1,5 +1,6 @@
 import { Boom } from '@hapi/boom';
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import makeWASocket, {
   AnyMessageContent,
@@ -7,7 +8,9 @@ import makeWASocket, {
   WASocket,
   DisconnectReason,
   ConnectionState,
+  WAMessage,
 } from '@whiskeysockets/baileys';
+import { UsersService } from 'src/users/users.service';
 
 @Injectable()
 export class WhatsappService {
@@ -16,7 +19,11 @@ export class WhatsappService {
   private socket: WASocket;
   private saveCreds: () => Promise<void>;
 
-  public constructor(private readonly eventEmitter: EventEmitter2) {}
+  public constructor(
+    private readonly eventEmitter: EventEmitter2,
+    private readonly configService: ConfigService,
+    private readonly usersService: UsersService,
+  ) {}
 
   public async onModuleInit() {
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_aegis');
@@ -31,16 +38,36 @@ export class WhatsappService {
   }
 
   @OnEvent('whatsapp.commandHandled')
-  public async sendText({ jid, message }: { jid: string; message: string }) {
-    this.sendMessage(jid, { text: message });
+  public async sendText({
+    jid,
+    message,
+    quoted,
+  }: {
+    jid: string;
+    message: string;
+    quoted: WAMessage;
+  }) {
+    this.sendMessage(jid, { text: message }, quoted);
   }
 
-  private async sendMessage(jid: string, content: AnyMessageContent) {
-    return this.socket.sendMessage(jid, content);
+  private async sendMessage(
+    jid: string,
+    content: AnyMessageContent,
+    quoted?: WAMessage,
+  ) {
+    return this.socket.sendMessage(jid, content, { quoted });
   }
 
   private async registerEvents(): Promise<void> {
-    this.socket.ev.on('messages.upsert', (message) => {
+    this.socket.ev.on('messages.upsert', async (message) => {
+      const shouldHandleMessage = await this.shouldHandleMessage(
+        message.messages[0],
+      );
+
+      if (!shouldHandleMessage) {
+        return;
+      }
+
       this.eventEmitter.emit('whatsapp.message', message.messages);
     });
 
@@ -51,7 +78,9 @@ export class WhatsappService {
     );
   }
 
-  private connectionUpdateHandler(updateEvent: Partial<ConnectionState>): void {
+  private async connectionUpdateHandler(
+    updateEvent: Partial<ConnectionState>,
+  ): Promise<void> {
     const { connection, lastDisconnect } = updateEvent;
 
     if (connection === 'close') {
@@ -71,7 +100,59 @@ export class WhatsappService {
     }
 
     if (connection === 'open') {
+      this.syncGroupParticipants();
+
       this.logger.log('Opened connection');
     }
+  }
+
+  private async shouldHandleMessage(message: WAMessage): Promise<boolean> {
+    const senderJid = message.key.remoteJid;
+    const isGroupMessage = senderJid.includes('-');
+    const isMe = message.key.fromMe;
+
+    if (isMe) {
+      return;
+    }
+
+    if (!isGroupMessage) {
+      const doesSenderBelongsToGroup =
+        await this.doesSenderBelongsToGroup(senderJid);
+
+      if (!doesSenderBelongsToGroup) {
+        this.logger.log('Sender does not belong to group');
+
+        return;
+      }
+    }
+
+    return true;
+  }
+
+  private async syncGroupParticipants() {
+    this.logger.log('Syncing group participants');
+
+    const groupMetadata = await this.socket.groupMetadata(
+      this.configService.get<string>('GROUP_ID'),
+    );
+
+    const participants = groupMetadata.participants.map((participant) => {
+      return {
+        jid: participant.id,
+        isAdmin: participant.admin === 'admin',
+      };
+    });
+
+    this.usersService.createOrUpdateUsers(participants);
+  }
+
+  private async doesSenderBelongsToGroup(senderJid: string): Promise<boolean> {
+    const groupMetadata = await this.socket.groupMetadata(
+      this.configService.get<string>('GROUP_ID'),
+    );
+
+    return groupMetadata.participants.some(
+      (participant) => participant.id === senderJid,
+    );
   }
 }

@@ -1,4 +1,3 @@
-import { User } from 'src/users/entities/user.entity';
 import {
   COMMAND_APPROVED_EMOJI,
   COMMAND_DEFAULT_GROUP_COOLDOWN,
@@ -12,18 +11,22 @@ import {
   ReplyAction,
   ReplyActionType,
 } from '../interfaces/reply-action.interface';
+import { InteractionContext } from '../interfaces/interaction-context.interface';
 
 export abstract class Command {
   protected name = 'command';
   protected description = 'Command description';
-  protected groupCooldown? = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
-  protected personalCooldown? = COMMAND_DEFAULT_GROUP_COOLDOWN;
+  protected groupCooldown? = COMMAND_DEFAULT_GROUP_COOLDOWN;
+  protected personalCooldown? = COMMAND_DEFAULT_PERSONAL_COOLDOWN;
   protected globalCooldown?: number = null;
   protected visibility: CommandVisibility = CommandVisibility.All;
   protected authorization: CommandAuthorization = CommandAuthorization.Everyone;
   protected enforceGroupCooldown = false;
 
-  abstract execute(args: string[], sender: User): Promise<ReplyAction>;
+  abstract execute(
+    args: string[],
+    context: InteractionContext,
+  ): Promise<ReplyAction>;
 
   public isPublicOnly(): boolean {
     return this.visibility === CommandVisibility.Public;

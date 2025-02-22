@@ -15,14 +15,20 @@ export class UsersService {
     private userRepository: Repository<User>,
   ) {}
 
+  public getUser(): User {
+    return this.user;
+  }
+
   public async createUser(properties: {
     jid: string;
     isAdmin: boolean;
+    phoneNumber: string;
   }): Promise<User> {
     const user = new User();
 
     user.jid = properties.jid;
     user.isAdmin = properties.isAdmin;
+    user.phoneNumber = properties.phoneNumber;
 
     await this.userRepository.save(user);
 
@@ -82,10 +88,18 @@ export class UsersService {
     };
   }
 
+  public async deleteReputation(target: User): Promise<void> {
+    await this.reputationRepository.delete({
+      giver: this.user,
+      receiver: target,
+    });
+  }
+
   public async createOrUpdateUsers(
     participants: {
       jid: string;
       isAdmin: boolean;
+      phoneNumber: string;
     }[],
   ): Promise<User[]> {
     const users = await Promise.all(
@@ -98,6 +112,7 @@ export class UsersService {
           return this.createUser({
             jid: participant.jid,
             isAdmin: participant.isAdmin,
+            phoneNumber: participant.phoneNumber,
           });
         }
 

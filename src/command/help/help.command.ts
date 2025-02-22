@@ -49,13 +49,13 @@ export class HelpCommand extends Command {
 
     return {
       private: {
-        text: mappedCommands,
+        text: `Utiliza _/${this.name} [comando]_ para obtener más información sobre un comando específico.\n\n${mappedCommands}\n\n_Todos los comandos tienen limitadores de tiempo para evitar abusos. Los limitadores pueden ser por persona o por comando en general._`,
         type: ReplyActionType.Message,
       },
     };
   }
 
   public getUsage(): string {
-    return `*/${this.name}*\n*/${this.name}* _[comando]_\n\nEjemplo: _/${this.name} rep_`;
+    return `Con el comando _${this.name}_ puedes saber cómo interactuar con Aegis.\n\n/${this.name}\n\n/${this.name} _[comando]_\n\nEjemplo: _/${this.name} rep_`;
   }
 }

@@ -5,6 +5,7 @@ import { HelpModule } from './help/help.module';
 import { CreditsModule } from './credits/credits.module';
 import { AegisModule } from './aegis/aegis.module';
 import { UsersModule } from 'src/users/users.module';
+import { ReputationModule } from './reputation/reputation.module';
 
 @Module({
   providers: [CommandService],
@@ -14,6 +15,7 @@ import { UsersModule } from 'src/users/users.module';
     CreditsModule,
     AegisModule,
     UsersModule,
+    ReputationModule,
   ],
   exports: [CommandService],
 })

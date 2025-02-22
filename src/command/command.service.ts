@@ -1,7 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import {
-  COMMAND_COOLDOWN_EMOJI,
   COMMAND_FORBIDDEN_EMOJI,
   COMMAND_NOT_FOUND_EMOJI,
   COMMAND_NOT_FOUND_MESSAGE,
@@ -23,6 +22,8 @@ import { ConfigService } from '@nestjs/config';
 export class CommandService implements OnModuleInit {
   private commands = new Map<string, Command>();
   private readonly logger = new Logger(CommandService.name);
+  private readonly botJid: string;
+  private readonly groupJid: string;
 
   constructor(
     private readonly discoveryService: DiscoveryService,
@@ -32,7 +33,10 @@ export class CommandService implements OnModuleInit {
     private readonly redisClient: Redis,
     private readonly usersService: UsersService,
     private readonly configService: ConfigService,
-  ) {}
+  ) {
+    this.botJid = this.configService.get<string>('BOT_JID');
+    this.groupJid = this.configService.get<string>('GROUP_ID');
+  }
 
   onModuleInit() {
     this.organizeCommands();
@@ -48,7 +52,7 @@ export class CommandService implements OnModuleInit {
       message.message.conversation ||
       message.message?.extendedTextMessage?.text;
 
-    const commandName = incomingMessage.split(' ')[0].slice(1);
+    const commandName = incomingMessage?.split(' ')[0]?.slice(1);
     const command = this.getCommand(commandName);
 
     const sender = await this.usersService.getUserByJid(
@@ -115,26 +119,24 @@ export class CommandService implements OnModuleInit {
 
     const isOnCooldown = await this.isOnCooldown(
       command,
-      senderJid,
+      sender.jid,
       isGroupMessage,
     );
 
     if (isOnCooldown) {
-      this.eventEmitter.emit(
-        CommandEvents.HANDLED_REACTION,
-        senderJid,
-        COMMAND_COOLDOWN_EMOJI,
-        message.key,
-      );
-
       return;
     }
 
     const args = incomingMessage.split(' ').slice(1);
 
-    const result = await command.execute(args, sender);
+    const result = await command.execute(args, {
+      sender,
+      isGroup: isGroupMessage,
+      botJid: this.botJid,
+      groupJid: this.groupJid,
+    });
 
-    this.setCooldown(command, senderJid, isGroupMessage);
+    this.setCooldown(command, sender.jid, isGroupMessage);
 
     if (isGroupMessage) {
       const replyAction = result.public ?? result.private;
@@ -194,10 +196,7 @@ export class CommandService implements OnModuleInit {
   ): Promise<void> {
     const individualKey = this.getCooldownKey(command, jid);
 
-    const groupKey = this.getCooldownKey(
-      command,
-      this.configService.get('GROUP_ID'),
-    );
+    const groupKey = this.getCooldownKey(command, this.groupJid);
 
     let key = individualKey;
 
@@ -225,10 +224,7 @@ export class CommandService implements OnModuleInit {
   ): Promise<boolean> {
     const individualKey = this.getCooldownKey(command, jid);
 
-    const groupKey = this.getCooldownKey(
-      command,
-      this.configService.get('GROUP_ID'),
-    );
+    const groupKey = this.getCooldownKey(command, this.groupJid);
 
     let key = individualKey;
 

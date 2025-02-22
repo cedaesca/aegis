@@ -7,9 +7,8 @@ import {
   ReplyAction,
   ReplyActionType,
 } from '../interfaces/reply-action.interface';
-import { ConfigService } from '@nestjs/config';
 import { UsersService } from 'src/users/users.service';
-import { User } from 'src/users/entities/user.entity';
+import { InteractionContext } from '../interfaces/interaction-context.interface';
 
 @Injectable()
 @IsCommand()
@@ -21,16 +20,16 @@ export class AegisCommand extends Command {
   protected visibility = CommandVisibility.All;
   protected authorization = CommandAuthorization.Admin;
 
-  constructor(
-    private readonly configService: ConfigService,
-    private readonly usersService: UsersService,
-  ) {
+  constructor(private readonly usersService: UsersService) {
     super();
   }
 
-  public async execute(args: string[], sender: User): Promise<ReplyAction> {
+  public async execute(
+    args: string[],
+    context: InteractionContext,
+  ): Promise<ReplyAction> {
     const [action, target] = args;
-    const botJid = this.configService.get<string>('BOT_JID');
+    const botJid = context.botJid;
 
     if (target === botJid) {
       return {
@@ -42,7 +41,7 @@ export class AegisCommand extends Command {
       };
     }
 
-    this.usersService.setUser(sender);
+    this.usersService.setUser(context.sender);
 
     if (action === 'block') {
       return this.block(target);
@@ -56,7 +55,7 @@ export class AegisCommand extends Command {
   }
 
   public getUsage(): string {
-    return `*/${this.name}* block _@participante_ - Bloquea a un participante de interactuar con Aegis.\n\n*/${this.name}* unblock _@participante_ - Permite a un participante interactuar con Aegis nuevamente.\n*/${this.name}* _blocklist_ - Muestra la lista de participantes bloqueados.`;
+    return `Con el comando _${this.name}_ puedes cambiar la configuración de Aegis y determinar de qué manera interactuan los participantes.\n\n/${this.name} block _@participante_ - Bloquea a un participante de interactuar con Aegis.\n\n/${this.name} unblock _@participante_ - Permite a un participante interactuar con Aegis nuevamente.`;
   }
 
   private async block(target: string): Promise<ReplyAction> {

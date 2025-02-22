@@ -16,6 +16,9 @@ export class User {
   @Column({ unique: true })
   jid: string;
 
+  @Column({ unique: true })
+  phoneNumber: string;
+
   @Column({ default: false })
   isAdmin: boolean;
 

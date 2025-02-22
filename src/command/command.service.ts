@@ -127,7 +127,10 @@ export class CommandService implements OnModuleInit {
       return;
     }
 
-    const args = incomingMessage.split(' ').slice(1);
+    const args = incomingMessage
+      .split(' ')
+      .slice(1)
+      .filter((word) => word.length > 0);
 
     const result = await command.execute(args, {
       sender,

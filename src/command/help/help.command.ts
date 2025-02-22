@@ -49,7 +49,7 @@ export class HelpCommand extends Command {
 
     return {
       private: {
-        text: mappedCommands,
+        text: `Utiliza _/${this.name} [comando]_ para obtener más información sobre un comando específico.\n\n${mappedCommands}\n\n_Todos los comandos tienen limitadores de tiempo para evitar abusos. Los limitadores pueden ser por persona o por comando en general._`,
         type: ReplyActionType.Message,
       },
     };

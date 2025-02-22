@@ -10,6 +10,7 @@ import { UsersService } from 'src/users/users.service';
 import { Actions } from './enums/actions.enum';
 import { Values } from './enums/values.enum';
 import { User } from 'src/users/entities/user.entity';
+import * as moment from 'moment-timezone';
 
 @Injectable()
 @IsCommand()
@@ -47,11 +48,31 @@ export class ReputationCommand extends Command {
       return this.showReputation(target);
     }
 
+    if (action === Actions.Check) {
+      return this.checkReputation(target, context, value);
+    }
+
     return { private: this.getCommandErrorReactionAction() };
   }
 
   public getUsage(): string {
-    return `Con el comando _${this.name}_ puede otorgar reputación positiva o negativa a otro participante.\n\nUn participante solo puede recibir un voto de otro participante, que luego puede ser modificado para ser positivo o negativo, o revocado, por el participante que otorgó el punto de reputación.\n\n- /${this.name} dar _@participante_ _${Values.Negative}_ / _${Values.Positive}_ - Da reputación a un participante.\n\n- /${this.name} quitar @participante - Quita su reputación a un participante.\n\n- /${this.name} mostrar @participante - Muestra la reputación de un participante.\n\nEjemplos:\n\n- _/${this.name} dar @Fulanito ${Values.Positive}_\n\n- _/${this.name} quitar @Menganito_\n\n- _/${this.name} mostrar @Juan_`;
+    const subCommands = [
+      `- /${this.name} *${Actions.Give}* _@participante_ _${Values.Negative}_ / _${Values.Positive}_ - Da reputación a un participante.\n\n`,
+      `- /${this.name} *${Actions.Remove}* _@participante_ - Quita su reputación a un participante.\n\n`,
+      `- /${this.name} *${Actions.Show}* _@participante/numeroTelefonico_ - Muestra la reputación de un participante.\n\n`,
+      `- /${this.name} *${Actions.Check}* _@participante/numeroTelefonico_ - Indica si le has dado reputación a ese participante.\n\n`,
+      `- /${this.name} *${Actions.Check}* _@participante/numeroTelefonico_ *yo* - Indica si has recibido reputación de ese participante.`,
+    ];
+
+    const examples = [
+      `- _/${this.name} ${Actions.Give} @Fulanito ${Values.Positive}_\n\n`,
+      `- _/${this.name} ${Actions.Remove} @Menganito_\n\n`,
+      `- _/${this.name} ${Actions.Show} @Juan_\n\n`,
+      `- _${this.name} ${Actions.Check} 584145555555 yo_\n\n`,
+      `- _/${this.name} check 58412-6666666_`,
+    ];
+
+    return `Con el comando _${this.name}_ puede otorgar reputación positiva o negativa a otro participante, entre otras cosas.\n\nUn participante solo puede recibir un voto de otro participante, que luego puede ser modificado para ser positivo o negativo, o revocado, por el participante que otorgó el punto de reputación.\n\n${subCommands.join('')}\n\nEjemplos:\n\n${examples.join('')}`;
   }
 
   private async showReputation(target: string): Promise<ReplyAction> {
@@ -160,5 +181,77 @@ export class ReputationCommand extends Command {
     }
 
     return user;
+  }
+
+  private async checkReputation(
+    target: string,
+    context: InteractionContext,
+    extra?: string,
+  ): Promise<ReplyAction> {
+    if (context.isGroup) {
+      return {
+        private: this.getCommandForbiddenReactionAction(),
+      };
+    }
+
+    if (!target) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
+    const targetUser = await this.getUserByCommandParam(target);
+
+    if (!targetUser) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
+    if (extra && extra === Values.Myself) {
+      const receivedReputation =
+        await this.usersService.getReceivedReputationFrom(targetUser);
+
+      if (receivedReputation) {
+        const fromNow = moment(receivedReputation.updatedAt)
+          .locale('es')
+          .tz('America/Caracas')
+          .fromNow();
+
+        return {
+          private: {
+            text: `Ésta persona le dió una reputación ${receivedReputation.isPositive ? 'positiva' : 'negativa'} ${fromNow}.`,
+            type: ReplyActionType.Message,
+          },
+        };
+      }
+
+      return {
+        private: {
+          text: 'Ésta persona no le ha dado reputación.',
+          type: ReplyActionType.Message,
+        },
+      };
+    }
+
+    const givenReputation =
+      await this.usersService.getGivenReputationTo(targetUser);
+
+    if (givenReputation) {
+      const fromNow = moment(givenReputation.updatedAt)
+        .locale('es')
+        .tz('America/Caracas')
+        .fromNow();
+
+      return {
+        private: {
+          text: `Usted le dió una reputación ${givenReputation.isPositive ? 'positiva' : 'negativa'} a ésta persona ${fromNow}.`,
+          type: ReplyActionType.Message,
+        },
+      };
+    }
+
+    return {
+      private: {
+        text: 'Usted no le ha dado reputación a ésta persona.',
+        type: ReplyActionType.Message,
+      },
+    };
   }
 }

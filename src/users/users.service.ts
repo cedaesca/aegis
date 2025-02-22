@@ -175,4 +175,18 @@ export class UsersService {
 
     return count;
   }
+
+  public async getReceivedReputationFrom(
+    target: User,
+  ): Promise<Reputation | null> {
+    return this.reputationRepository.findOne({
+      where: { giver: target, receiver: this.user },
+    });
+  }
+
+  public async getGivenReputationTo(target: User): Promise<Reputation | null> {
+    return this.reputationRepository.findOne({
+      where: { giver: this.user, receiver: target },
+    });
+  }
 }

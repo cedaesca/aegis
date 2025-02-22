@@ -1,7 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import {
-  COMMAND_COOLDOWN_EMOJI,
   COMMAND_FORBIDDEN_EMOJI,
   COMMAND_NOT_FOUND_EMOJI,
   COMMAND_NOT_FOUND_MESSAGE,

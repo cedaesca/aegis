@@ -11,6 +11,10 @@ import { Actions } from './enums/actions.enum';
 import { Values } from './enums/values.enum';
 import { User } from 'src/users/entities/user.entity';
 import * as moment from 'moment-timezone';
+import {
+  COMMAND_APPROVED_EMOJI,
+  COMMAND_FORBIDDEN_EMOJI,
+} from '../constants/general-constants';
 
 @Injectable()
 @IsCommand()
@@ -87,7 +91,13 @@ export class ReputationCommand extends Command {
     const targetUser = await this.getUserByCommandParam(target);
 
     if (!targetUser) {
-      return { private: this.getCommandErrorReactionAction() };
+      return {
+        private: {
+          text: this.getCorrectPhoneNumberUsageText(),
+          type: ReplyActionType.Message,
+        },
+        public: this.getCommandErrorReactionAction(),
+      };
     }
 
     const reputation = await this.usersService.getReputationCount(targetUser);
@@ -205,7 +215,12 @@ export class ReputationCommand extends Command {
     const targetUser = await this.getUserByCommandParam(target);
 
     if (!targetUser) {
-      return { private: this.getCommandErrorReactionAction() };
+      return {
+        private: {
+          text: this.getCorrectPhoneNumberUsageText(),
+          type: ReplyActionType.Message,
+        },
+      };
     }
 
     if (extra && extra === Values.Myself) {
@@ -257,5 +272,9 @@ export class ReputationCommand extends Command {
         type: ReplyActionType.Message,
       },
     };
+  }
+
+  private getCorrectPhoneNumberUsageText(): string {
+    return `No se encontró ningún participante con ese número de télefono. Asegúrese de poner el número de forma correcta y sin espacios y de incluir el código de pais (58 en Venezuela):\n\n- 584145555555 ${COMMAND_APPROVED_EMOJI}\n- 58412-4444444 ${COMMAND_APPROVED_EMOJI}\n- +584167777777 ${COMMAND_APPROVED_EMOJI}`;
   }
 }

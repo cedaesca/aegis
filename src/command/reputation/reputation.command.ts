@@ -34,10 +34,32 @@ export class ReputationCommand extends Command {
     if (action === Actions.Give) {
       return this.giveReputation(target, value);
     }
+
+    if (action === Actions.Remove) {
+      return this.removeReputation(target);
+    }
+
+    return { private: this.getCommandErrorReactionAction() };
   }
 
   public getUsage(): string {
-    return `Con el comando _${this.name}_ puede otorgar reputación positiva o negativa a otro participante.\n\n/${this.name} dar _@participante_ _${Values.Negative}_ / _${Values.Positive}_ - Da reputación a un participante.\n\nEjemplos:\n\n_/${this.name} dar @participante ${Values.Positive}_`;
+    return `Con el comando _${this.name}_ puede otorgar reputación positiva o negativa a otro participante.\n\n- /${this.name} dar _@participante_ _${Values.Negative}_ / _${Values.Positive}_ - Da reputación a un participante.\n\n- /${this.name} quitar @participante - Quita su reputación a un participante.\n\nEjemplos:\n\n- _/${this.name} dar @Fulanito ${Values.Positive}_\n\n- _/${this.name} quitar @Menganito_`;
+  }
+
+  private async removeReputation(target: string): Promise<ReplyAction> {
+    if (!target) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
+    const targetUser = await this.usersService.getUserByJid(target);
+
+    if (!targetUser || targetUser.id === this.usersService.getUser().id) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
+    await this.usersService.deleteReputation(targetUser);
+
+    return { private: this.getCommandApprovedReactionAction() };
   }
 
   private async giveReputation(

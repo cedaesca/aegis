@@ -86,6 +86,13 @@ export class UsersService {
     };
   }
 
+  public async deleteReputation(target: User): Promise<void> {
+    await this.reputationRepository.delete({
+      giver: this.user,
+      receiver: target,
+    });
+  }
+
   public async createOrUpdateUsers(
     participants: {
       jid: string;

@@ -125,13 +125,6 @@ export class CommandService implements OnModuleInit {
     );
 
     if (isOnCooldown) {
-      this.eventEmitter.emit(
-        CommandEvents.HANDLED_REACTION,
-        senderJid,
-        COMMAND_COOLDOWN_EMOJI,
-        message.key,
-      );
-
       return;
     }
 

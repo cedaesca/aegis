@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { User } from './entities/user.entity';
 import { Reputation } from './entities/reputation.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MoreThanOrEqual, Repository } from 'typeorm';
+import { Between, Repository } from 'typeorm';
 import * as moment from 'moment-timezone';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class UsersService {
@@ -11,9 +12,10 @@ export class UsersService {
 
   constructor(
     @InjectRepository(Reputation)
-    private reputationRepository: Repository<Reputation>,
+    private readonly reputationRepository: Repository<Reputation>,
     @InjectRepository(User)
-    private userRepository: Repository<User>,
+    private readonly userRepository: Repository<User>,
+    private readonly configService: ConfigService,
   ) {}
 
   public getUser(): User {
@@ -157,10 +159,12 @@ export class UsersService {
   }
 
   public async getTotalReputationGivenToday(): Promise<number> {
-    const today = moment().tz('America/Caracas').startOf('day').toDate();
+    const timezone = this.configService.get<string>('TZ');
+    const startOfDay = moment().tz(timezone).startOf('day').toDate();
+    const endOfDay = moment().tz(timezone).endOf('day').toDate();
 
     const count = await this.reputationRepository.count({
-      where: { giver: this.user, createdAt: MoreThanOrEqual(today) },
+      where: { giver: this.user, createdAt: Between(startOfDay, endOfDay) },
     });
 
     return count;

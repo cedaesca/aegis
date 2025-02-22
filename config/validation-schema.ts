@@ -5,6 +5,8 @@ export const validationSchema = Joi.object({
     .valid('development', 'production', 'test')
     .default('development'),
 
+  TZ: Joi.string().default('America/Caracas'),
+
   PORT: Joi.number().default(3000),
 
   REDIS_HOST: Joi.string().required(),

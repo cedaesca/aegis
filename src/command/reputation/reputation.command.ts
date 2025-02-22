@@ -126,7 +126,7 @@ export class ReputationCommand extends Command {
       await this.usersService.getTotalReputationGivenToday();
 
     if (givenReputationCount >= this.giveReputationLimit) {
-      return { private: this.getCommandForbiddenReactionAction() };
+      return { private: this.getCommandLimitedReactionAction() };
     }
 
     const isPositiveRep = value === Values.Positive;

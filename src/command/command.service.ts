@@ -53,7 +53,7 @@ export class CommandService implements OnModuleInit {
       message.message.conversation ||
       message.message?.extendedTextMessage?.text;
 
-    const commandName = incomingMessage.split(' ')[0].slice(1);
+    const commandName = incomingMessage?.split(' ')[0]?.slice(1);
     const command = this.getCommand(commandName);
 
     const sender = await this.usersService.getUserByJid(
@@ -120,7 +120,7 @@ export class CommandService implements OnModuleInit {
 
     const isOnCooldown = await this.isOnCooldown(
       command,
-      senderJid,
+      sender.jid,
       isGroupMessage,
     );
 
@@ -144,7 +144,7 @@ export class CommandService implements OnModuleInit {
       groupJid: this.groupJid,
     });
 
-    this.setCooldown(command, senderJid, isGroupMessage);
+    this.setCooldown(command, sender.jid, isGroupMessage);
 
     if (isGroupMessage) {
       const replyAction = result.public ?? result.private;

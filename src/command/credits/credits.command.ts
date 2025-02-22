@@ -9,7 +9,7 @@ import {
 @Injectable()
 @IsCommand()
 export class CreditsCommand extends Command {
-  protected name = 'creditos';
+  protected name = 'info';
   protected description = 'Muestra información sobre el desarrollador.';
   protected groupCooldown = 120;
   protected enforceGroupCooldown = true;

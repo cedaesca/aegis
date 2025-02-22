@@ -59,13 +59,7 @@ export class ReputationCommand extends Command {
       return { private: this.getCommandErrorReactionAction() };
     }
 
-    let targetUser: User;
-
-    if (target === Values.Myself) {
-      targetUser = this.usersService.getUser();
-    } else {
-      targetUser = await this.usersService.getUserByJid(target);
-    }
+    const targetUser = await this.getUserByCommandParam(target);
 
     if (!targetUser) {
       return { private: this.getCommandErrorReactionAction() };
@@ -147,5 +141,24 @@ export class ReputationCommand extends Command {
     await this.usersService.giveReputation(targetUser, isPositiveRep);
 
     return { private: this.getCommandApprovedReactionAction() };
+  }
+
+  private async getUserByCommandParam(target: string): Promise<User | null> {
+    if (target === Values.Myself) {
+      return this.usersService.getUser();
+    }
+
+    let user = await this.usersService.getUserByJid(target);
+
+    if (!user) {
+      const formattedPhoneNumber = target
+        .replace('@', '')
+        .replace('+', '')
+        .replace('-', '');
+
+      user = await this.usersService.getUserByPhoneNumber(formattedPhoneNumber);
+    }
+
+    return user;
   }
 }

@@ -56,7 +56,23 @@ export class ReputationCommand extends Command {
   }
 
   public getUsage(): string {
-    return `Con el comando _${this.name}_ puede otorgar reputación positiva o negativa a otro participante.\n\nUn participante solo puede recibir un voto de otro participante, que luego puede ser modificado para ser positivo o negativo, o revocado, por el participante que otorgó el punto de reputación.\n\n- /${this.name} dar _@participante_ _${Values.Negative}_ / _${Values.Positive}_ - Da reputación a un participante.\n\n- /${this.name} quitar @participante - Quita su reputación a un participante.\n\n- /${this.name} mostrar @participante - Muestra la reputación de un participante.\n\nEjemplos:\n\n- _/${this.name} dar @Fulanito ${Values.Positive}_\n\n- _/${this.name} quitar @Menganito_\n\n- _/${this.name} mostrar @Juan_`;
+    const subCommands = [
+      `- /${this.name} *${Actions.Give}* _@participante_ _${Values.Negative}_ / _${Values.Positive}_ - Da reputación a un participante.\n\n`,
+      `- /${this.name} *${Actions.Remove}* _@participante_ - Quita su reputación a un participante.\n\n`,
+      `- /${this.name} *${Actions.Show}* _@participante/numeroTelefonico_ - Muestra la reputación de un participante.\n\n`,
+      `- /${this.name} *${Actions.Check}* _@participante/numeroTelefonico_ - Indica si le has dado reputación a ese participante.\n\n`,
+      `- /${this.name} *${Actions.Check}* _@participante/numeroTelefonico_ *yo* - Indica si has recibido reputación de ese participante.`,
+    ];
+
+    const examples = [
+      `- _/${this.name} ${Actions.Give} @Fulanito ${Values.Positive}_\n\n`,
+      `- _/${this.name} ${Actions.Remove} @Menganito_\n\n`,
+      `- _/${this.name} ${Actions.Show} @Juan_\n\n`,
+      `- _${this.name} ${Actions.Check} 584145555555 yo_\n\n`,
+      `- _/${this.name} check 58412-6666666_`,
+    ];
+
+    return `Con el comando _${this.name}_ puede otorgar reputación positiva o negativa a otro participante, entre otras cosas.\n\nUn participante solo puede recibir un voto de otro participante, que luego puede ser modificado para ser positivo o negativo, o revocado, por el participante que otorgó el punto de reputación.\n\n${subCommands.join('')}\n\nEjemplos:\n\n${examples.join('')}`;
   }
 
   private async showReputation(target: string): Promise<ReplyAction> {

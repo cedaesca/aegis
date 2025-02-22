@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { User } from './entities/user.entity';
 import { Reputation } from './entities/reputation.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { MoreThanOrEqual, Repository } from 'typeorm';
 import * as moment from 'moment-timezone';
 
 @Injectable()
@@ -160,7 +160,7 @@ export class UsersService {
     const today = moment().tz('America/Caracas').startOf('day').toDate();
 
     const count = await this.reputationRepository.count({
-      where: { giver: this.user, createdAt: today },
+      where: { giver: this.user, createdAt: MoreThanOrEqual(today) },
     });
 
     return count;

@@ -11,3 +11,4 @@ export const COMMAND_DEFAULT_GROUP_COOLDOWN = 60;
 export const COMMAND_FORBIDDEN_EMOJI = '🚫';
 export const COMMAND_APPROVED_EMOJI = '✅';
 export const COMMAND_ERROR_EMOJI = '❌';
+export const COMMAND_LIMITED_EMOJI = '🔒';

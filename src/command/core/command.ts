@@ -4,6 +4,7 @@ import {
   COMMAND_DEFAULT_PERSONAL_COOLDOWN,
   COMMAND_ERROR_EMOJI,
   COMMAND_FORBIDDEN_EMOJI,
+  COMMAND_LIMITED_EMOJI,
 } from '../constants/general-constants';
 import { CommandAuthorization } from '../enums/command-authorization.enum';
 import { CommandVisibility } from '../enums/command-visibility.enum';
@@ -90,6 +91,16 @@ export abstract class Command {
   } {
     return {
       text: COMMAND_ERROR_EMOJI,
+      type: ReplyActionType.Reaction,
+    };
+  }
+
+  protected getCommandLimitedReactionAction(): {
+    text: string;
+    type: ReplyActionType;
+  } {
+    return {
+      text: COMMAND_LIMITED_EMOJI,
       type: ReplyActionType.Reaction,
     };
   }

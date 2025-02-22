@@ -19,6 +19,8 @@ export class ReputationCommand extends Command {
   protected description = 'Comando de reputación/recomendaciones';
   protected visibility = CommandVisibility.Public;
 
+  private giveReputationLimit = 4;
+
   constructor(private readonly usersService: UsersService) {
     super();
   }
@@ -118,6 +120,13 @@ export class ReputationCommand extends Command {
 
     if (!targetUser || targetUser.id === this.usersService.getUser().id) {
       return { private: this.getCommandErrorReactionAction() };
+    }
+
+    const givenReputationCount =
+      await this.usersService.getTotalReputationGivenToday();
+
+    if (givenReputationCount >= this.giveReputationLimit) {
+      return { private: this.getCommandForbiddenReactionAction() };
     }
 
     const isPositiveRep = value === Values.Positive;

@@ -5,7 +5,6 @@ import {
   ReplyAction,
   ReplyActionType,
 } from '../interfaces/reply-action.interface';
-import { CommandVisibility } from '../enums/command-visibility.enum';
 import { InteractionContext } from '../interfaces/interaction-context.interface';
 import { UsersService } from 'src/users/users.service';
 import { Actions } from './enums/actions.enum';
@@ -17,7 +16,6 @@ import { User } from 'src/users/entities/user.entity';
 export class ReputationCommand extends Command {
   protected name = 'rep';
   protected description = 'Comando de reputación/recomendaciones';
-  protected visibility = CommandVisibility.Public;
 
   private giveReputationLimit = 4;
 
@@ -38,11 +36,11 @@ export class ReputationCommand extends Command {
     this.usersService.setUser(context.sender);
 
     if (action === Actions.Give) {
-      return this.giveReputation(target, value);
+      return this.giveReputation(target, value, context);
     }
 
     if (action === Actions.Remove) {
-      return this.removeReputation(target);
+      return this.removeReputation(target, context);
     }
 
     if (action === Actions.Show) {
@@ -83,7 +81,16 @@ export class ReputationCommand extends Command {
     };
   }
 
-  private async removeReputation(target: string): Promise<ReplyAction> {
+  private async removeReputation(
+    target: string,
+    context: InteractionContext,
+  ): Promise<ReplyAction> {
+    if (!context.isGroup) {
+      return {
+        private: this.getCommandShouldBeUsedInGroupChatReactionAction(),
+      };
+    }
+
     if (!target) {
       return { private: this.getCommandErrorReactionAction() };
     }
@@ -102,7 +109,14 @@ export class ReputationCommand extends Command {
   private async giveReputation(
     target: string,
     value: string,
+    context: InteractionContext,
   ): Promise<ReplyAction> {
+    if (!context.isGroup) {
+      return {
+        private: this.getCommandShouldBeUsedInGroupChatReactionAction(),
+      };
+    }
+
     if (!target) {
       return { private: this.getCommandErrorReactionAction() };
     }

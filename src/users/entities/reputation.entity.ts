@@ -4,9 +4,11 @@ import {
   Column,
   ManyToOne,
   Unique,
+  BeforeInsert,
   BeforeUpdate,
 } from 'typeorm';
 import { User } from './user.entity';
+import * as moment from 'moment-timezone';
 
 @Entity()
 @Unique(['receiver', 'giver'])
@@ -27,14 +29,20 @@ export class Reputation {
   @Column()
   isPositive: boolean;
 
-  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @Column({ type: 'timestamp' })
   createdAt: Date;
 
-  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @Column({ type: 'timestamp' })
   updatedAt: Date;
 
+  @BeforeInsert()
+  setCreationDate() {
+    this.createdAt = moment().tz('America/Caracas').toDate();
+  }
+
+  @BeforeInsert()
   @BeforeUpdate()
   updateTimestamp() {
-    this.updatedAt = new Date();
+    this.updatedAt = moment().tz('America/Caracas').toDate();
   }
 }

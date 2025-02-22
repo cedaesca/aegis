@@ -3,6 +3,7 @@ import { User } from './entities/user.entity';
 import { Reputation } from './entities/reputation.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import * as moment from 'moment-timezone';
 
 @Injectable()
 export class UsersService {
@@ -153,5 +154,15 @@ export class UsersService {
     target.blockedBy = null;
 
     this.userRepository.save(target);
+  }
+
+  public async getTotalReputationGivenToday(): Promise<number> {
+    const today = moment().tz('America/Caracas').startOf('day').toDate();
+
+    const count = await this.reputationRepository.count({
+      where: { giver: this.user, createdAt: today },
+    });
+
+    return count;
   }
 }

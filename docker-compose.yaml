@@ -7,12 +7,14 @@ services:
     environment:
       NODE_ENV: production
       MYSQL_HOST: db
-      MYSQL_PORT: 3307
-      MYSQL_USER: user_aegis
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
       MYSQL_PASSWORD: passwordloka
       MYSQL_DATABASE: aegis
       REDIS_HOST: redis
-      REDIS_PORT: 6380
+      REDIS_PORT: 6379
+      GROUP_ID: ${GROUP_ID}
+      BOT_JID: ${BOT_JID}
     ports:
       - "3000:3000"
     depends_on:

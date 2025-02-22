@@ -5,6 +5,7 @@ import {
   COMMAND_ERROR_EMOJI,
   COMMAND_FORBIDDEN_EMOJI,
   COMMAND_LIMITED_EMOJI,
+  COMMAND_PUBLIC_ONLY_MESSAGE,
 } from '../constants/general-constants';
 import { CommandAuthorization } from '../enums/command-authorization.enum';
 import { CommandVisibility } from '../enums/command-visibility.enum';
@@ -63,6 +64,16 @@ export abstract class Command {
 
   public shouldEnforceGroupCooldown(): boolean {
     return this.enforceGroupCooldown;
+  }
+
+  protected getCommandShouldBeUsedInGroupChatReactionAction(): {
+    text: string;
+    type: ReplyActionType;
+  } {
+    return {
+      text: COMMAND_PUBLIC_ONLY_MESSAGE,
+      type: ReplyActionType.Message,
+    };
   }
 
   protected getCommandApprovedReactionAction(): {

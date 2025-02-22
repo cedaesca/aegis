@@ -144,6 +144,12 @@ export class UsersService {
     });
   }
 
+  public async getUserByPhoneNumber(phoneNumber: string): Promise<User | null> {
+    return this.userRepository.findOne({
+      where: { phoneNumber },
+    });
+  }
+
   public async blockUser(target: User): Promise<void> {
     target.blockedAt = new Date();
     target.blockedBy = this.user;

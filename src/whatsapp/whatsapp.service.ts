@@ -21,6 +21,8 @@ export class WhatsappService {
   private socket: WASocket;
   private saveCreds: () => Promise<void>;
 
+  private isSyncingGroupParticipants = true;
+
   public constructor(
     private readonly eventEmitter: EventEmitter2,
     private readonly configService: ConfigService,
@@ -131,8 +133,8 @@ export class WhatsappService {
     const isGroupMessage = this.isGroupMessage(message);
     const isMe = message.key.fromMe;
 
-    if (isMe) {
-      return;
+    if (isMe || this.isSyncingGroupParticipants) {
+      return false;
     }
 
     if (!isGroupMessage) {
@@ -162,10 +164,13 @@ export class WhatsappService {
       return {
         jid: participant.id,
         isAdmin: participant.admin === 'admin',
+        phoneNumber: participant.id.split('@')[0],
       };
     });
 
-    this.usersService.createOrUpdateUsers(participants);
+    await this.usersService.createOrUpdateUsers(participants);
+
+    this.isSyncingGroupParticipants = false;
   }
 
   private async doesSenderBelongsToGroup(senderJid: string): Promise<boolean> {

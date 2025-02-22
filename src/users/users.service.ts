@@ -22,11 +22,13 @@ export class UsersService {
   public async createUser(properties: {
     jid: string;
     isAdmin: boolean;
+    phoneNumber: string;
   }): Promise<User> {
     const user = new User();
 
     user.jid = properties.jid;
     user.isAdmin = properties.isAdmin;
+    user.phoneNumber = properties.phoneNumber;
 
     await this.userRepository.save(user);
 
@@ -97,6 +99,7 @@ export class UsersService {
     participants: {
       jid: string;
       isAdmin: boolean;
+      phoneNumber: string;
     }[],
   ): Promise<User[]> {
     const users = await Promise.all(
@@ -109,6 +112,7 @@ export class UsersService {
           return this.createUser({
             jid: participant.jid,
             isAdmin: participant.isAdmin,
+            phoneNumber: participant.phoneNumber,
           });
         }
 

@@ -14,10 +14,14 @@ export class Reputation {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne(() => User, (user) => user.receivedReputations)
+  @ManyToOne(() => User, (user) => user.receivedReputations, {
+    onDelete: 'CASCADE',
+  })
   receiver: User;
 
-  @ManyToOne(() => User, (user) => user.givenReputations)
+  @ManyToOne(() => User, (user) => user.givenReputations, {
+    onDelete: 'CASCADE',
+  })
   giver: User;
 
   @Column()

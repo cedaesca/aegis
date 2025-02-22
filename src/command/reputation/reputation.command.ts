@@ -10,6 +10,7 @@ import { UsersService } from 'src/users/users.service';
 import { Actions } from './enums/actions.enum';
 import { Values } from './enums/values.enum';
 import { User } from 'src/users/entities/user.entity';
+import * as moment from 'moment-timezone';
 
 @Injectable()
 @IsCommand()
@@ -45,6 +46,10 @@ export class ReputationCommand extends Command {
 
     if (action === Actions.Show) {
       return this.showReputation(target);
+    }
+
+    if (action === Actions.Check) {
+      return this.checkReputation(target, context, value);
     }
 
     return { private: this.getCommandErrorReactionAction() };
@@ -160,5 +165,77 @@ export class ReputationCommand extends Command {
     }
 
     return user;
+  }
+
+  private async checkReputation(
+    target: string,
+    context: InteractionContext,
+    extra?: string,
+  ): Promise<ReplyAction> {
+    if (context.isGroup) {
+      return {
+        private: this.getCommandForbiddenReactionAction(),
+      };
+    }
+
+    if (!target) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
+    const targetUser = await this.getUserByCommandParam(target);
+
+    if (!targetUser) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
+    if (extra && extra === Values.Myself) {
+      const receivedReputation =
+        await this.usersService.getReceivedReputationFrom(targetUser);
+
+      if (receivedReputation) {
+        const fromNow = moment(receivedReputation.updatedAt)
+          .locale('es')
+          .tz('America/Caracas')
+          .fromNow();
+
+        return {
+          private: {
+            text: `Ésta persona le dió una reputación ${receivedReputation.isPositive ? 'positiva' : 'negativa'} ${fromNow}.`,
+            type: ReplyActionType.Message,
+          },
+        };
+      }
+
+      return {
+        private: {
+          text: 'Ésta persona no le ha dado reputación.',
+          type: ReplyActionType.Message,
+        },
+      };
+    }
+
+    const givenReputation =
+      await this.usersService.getGivenReputationTo(targetUser);
+
+    if (givenReputation) {
+      const fromNow = moment(givenReputation.updatedAt)
+        .locale('es')
+        .tz('America/Caracas')
+        .fromNow();
+
+      return {
+        private: {
+          text: `Usted le dió una reputación ${givenReputation.isPositive ? 'positiva' : 'negativa'} a ésta persona ${fromNow}.`,
+          type: ReplyActionType.Message,
+        },
+      };
+    }
+
+    return {
+      private: {
+        text: 'Usted no le ha dado reputación a ésta persona.',
+        type: ReplyActionType.Message,
+      },
+    };
   }
 }

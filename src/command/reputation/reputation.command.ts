@@ -10,6 +10,7 @@ import { InteractionContext } from '../interfaces/interaction-context.interface'
 import { UsersService } from 'src/users/users.service';
 import { Actions } from './enums/actions.enum';
 import { Values } from './enums/values.enum';
+import { User } from 'src/users/entities/user.entity';
 
 @Injectable()
 @IsCommand()
@@ -58,7 +59,13 @@ export class ReputationCommand extends Command {
       return { private: this.getCommandErrorReactionAction() };
     }
 
-    const targetUser = await this.usersService.getUserByJid(target);
+    let targetUser: User;
+
+    if (target === Values.Myself) {
+      targetUser = this.usersService.getUser();
+    } else {
+      targetUser = await this.usersService.getUserByJid(target);
+    }
 
     if (!targetUser) {
       return { private: this.getCommandErrorReactionAction() };

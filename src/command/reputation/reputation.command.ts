@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Command } from '../core/command';
 import { IsCommand } from '../decorators/is-command.decorator';
-import { ReplyAction } from '../interfaces/reply-action.interface';
+import {
+  ReplyAction,
+  ReplyActionType,
+} from '../interfaces/reply-action.interface';
 import { CommandVisibility } from '../enums/command-visibility.enum';
 import { InteractionContext } from '../interfaces/interaction-context.interface';
 import { UsersService } from 'src/users/users.service';
@@ -39,11 +42,36 @@ export class ReputationCommand extends Command {
       return this.removeReputation(target);
     }
 
+    if (action === Actions.Show) {
+      return this.showReputation(target);
+    }
+
     return { private: this.getCommandErrorReactionAction() };
   }
 
   public getUsage(): string {
-    return `Con el comando _${this.name}_ puede otorgar reputación positiva o negativa a otro participante.\n\n- /${this.name} dar _@participante_ _${Values.Negative}_ / _${Values.Positive}_ - Da reputación a un participante.\n\n- /${this.name} quitar @participante - Quita su reputación a un participante.\n\nEjemplos:\n\n- _/${this.name} dar @Fulanito ${Values.Positive}_\n\n- _/${this.name} quitar @Menganito_`;
+    return `Con el comando _${this.name}_ puede otorgar reputación positiva o negativa a otro participante.\n\nUn participante solo puede recibir un voto de otro participante, que luego puede ser modificado para ser positivo o negativo, o revocado, por el participante que otorgó el punto de reputación.\n\n- /${this.name} dar _@participante_ _${Values.Negative}_ / _${Values.Positive}_ - Da reputación a un participante.\n\n- /${this.name} quitar @participante - Quita su reputación a un participante.\n\n- /${this.name} mostrar @participante - Muestra la reputación de un participante.\n\nEjemplos:\n\n- _/${this.name} dar @Fulanito ${Values.Positive}_\n\n- _/${this.name} quitar @Menganito_\n\n- _/${this.name} mostrar @Juan_`;
+  }
+
+  private async showReputation(target: string): Promise<ReplyAction> {
+    if (!target) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
+    const targetUser = await this.usersService.getUserByJid(target);
+
+    if (!targetUser) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
+    const reputation = await this.usersService.getReputationCount(targetUser);
+
+    return {
+      private: {
+        text: `🔼 ${reputation.positive} | 🔽 ${reputation.negative}`,
+        type: ReplyActionType.Message,
+      },
+    };
   }
 
   private async removeReputation(target: string): Promise<ReplyAction> {

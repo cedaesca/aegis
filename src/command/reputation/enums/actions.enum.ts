@@ -1,5 +1,5 @@
 export enum Actions {
   Give = 'dar',
-  View = 'ver',
+  Show = 'mostrar',
   Remove = 'quitar',
 }

@@ -20,6 +20,10 @@ export class ReputationCommand extends Command {
 
   private giveReputationLimit = 4;
 
+  private readonly positiveValues = ['positiva', 'positivo', 'positive'];
+  private readonly negativeValues = ['negativa', 'negativo', 'negative'];
+  private readonly repValues = [...this.positiveValues, ...this.negativeValues];
+
   constructor(private readonly usersService: UsersService) {
     super();
   }
@@ -37,7 +41,7 @@ export class ReputationCommand extends Command {
     this.usersService.setUser(context.sender);
 
     if (action === Actions.Give) {
-      return this.giveReputation(target, value, context);
+      return this.giveReputation(target, context, value);
     }
 
     if (action === Actions.Remove) {
@@ -123,9 +127,11 @@ export class ReputationCommand extends Command {
 
   private async giveReputation(
     target: string,
-    value: string,
     context: InteractionContext,
+    value?: string,
   ): Promise<ReplyAction> {
+    let isPositiveRep = true;
+
     if (!context.isGroup) {
       return {
         private: this.getCommandShouldBeUsedInGroupChatReactionAction(),
@@ -136,12 +142,7 @@ export class ReputationCommand extends Command {
       return { private: this.getCommandErrorReactionAction() };
     }
 
-    if (
-      !value ||
-      ![Values.Positive as string, Values.Negative as string].includes(
-        value.toLocaleLowerCase(),
-      )
-    ) {
+    if (value && !this.repValues.includes(value.toLocaleLowerCase())) {
       return { private: this.getCommandErrorReactionAction() };
     }
 
@@ -158,7 +159,10 @@ export class ReputationCommand extends Command {
       return { private: this.getCommandLimitedReactionAction() };
     }
 
-    const isPositiveRep = value === Values.Positive;
+    if (value && this.negativeValues.includes(value.toLocaleLowerCase())) {
+      isPositiveRep = false;
+    }
+
     await this.usersService.giveReputation(targetUser, isPositiveRep);
 
     return { private: this.getCommandApprovedReactionAction() };

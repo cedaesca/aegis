@@ -11,6 +11,7 @@ import { InteractionContext } from '../interfaces/interaction-context.interface'
 import { InvitesService } from 'src/invites/invites.service';
 import { UsersService } from 'src/users/users.service';
 import { User } from 'src/users/entities/user.entity';
+import * as moment from 'moment-timezone';
 
 @Injectable()
 @IsCommand()
@@ -22,8 +23,10 @@ export class InviteCommand extends Command {
 
   private readonly MIN_AUTHORIZE_REPUTATION = 5;
   private readonly MAX_NEGATIVE_REPUTATION = 0;
+  private readonly INVITE_DAYS_COOLDOWN = 30;
 
   private sender: User;
+  private daysSinceLastInvite: number;
 
   public constructor(
     private readonly invitesService: InvitesService,
@@ -100,6 +103,16 @@ export class InviteCommand extends Command {
 
   private async authorizeInvite(target: string): Promise<ReplyAction> {
     const targetUser = await this.usersService.getUserByPhoneNumber(target);
+    const hasInviteCooldown = await this.hasInviteCooldown();
+
+    if (hasInviteCooldown) {
+      return {
+        private: {
+          text: `Debes esperar *${this.INVITE_DAYS_COOLDOWN}* días desde la última invitación para poder invitar a una nueva persona.\n\n_Han pasado *${this.daysSinceLastInvite}* días desde la última invitación._`,
+          type: ReplyActionType.Message,
+        },
+      };
+    }
 
     if (targetUser) {
       return {
@@ -156,12 +169,33 @@ export class InviteCommand extends Command {
     );
 
     if (
-      inviterReputation.positive < this.MIN_AUTHORIZE_REPUTATION ||
+      inviterReputation.positive + 5 < this.MIN_AUTHORIZE_REPUTATION ||
       inviterReputation.negative > this.MAX_NEGATIVE_REPUTATION
     ) {
       return false;
     }
 
     return true;
+  }
+
+  private async hasInviteCooldown(): Promise<boolean> {
+    const latestInvite =
+      await this.invitesService.getInviterLatestIssuedInvitation();
+
+    if (!latestInvite) {
+      return false;
+    }
+
+    const daysSinceLatestInvite = moment().diff(
+      moment(latestInvite.createdAt),
+      'days',
+    );
+
+    if (daysSinceLatestInvite < this.INVITE_DAYS_COOLDOWN) {
+      this.daysSinceLastInvite = daysSinceLatestInvite;
+      return true;
+    }
+
+    return false;
   }
 }

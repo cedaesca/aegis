@@ -77,4 +77,17 @@ export class InvitesService {
 
     return result.affected > 0;
   }
+
+  public async getInviterLatestIssuedInvitation(): Promise<Invite | null> {
+    const latestInvite = await this.inviteRepository.findOne({
+      where: { createdBy: this.inviter },
+      order: { createdAt: 'DESC' },
+    });
+
+    if (!latestInvite) {
+      return null;
+    }
+
+    return latestInvite;
+  }
 }

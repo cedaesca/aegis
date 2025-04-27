@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/users/entities/user.entity';
 import { Invite } from './entities/invite.entity';
 import { Not, Repository } from 'typeorm';
+import moment from 'moment-timezone';
 
 @Injectable()
 export class InvitesService {
@@ -89,5 +90,27 @@ export class InvitesService {
     }
 
     return latestInvite;
+  }
+
+  public async getPendingInvite(
+    invitedPhoneNumber: string,
+  ): Promise<Invite | null> {
+    const invite = await this.inviteRepository.findOne({
+      where: { invitedPhoneNumber, usedAt: Not(null) },
+    });
+
+    if (!invite) {
+      return null;
+    }
+
+    return invite;
+  }
+
+  public async markInviteAsUsed(invite: Invite): Promise<Invite | null> {
+    invite.usedAt = moment().toDate();
+
+    await this.inviteRepository.save(invite);
+
+    return invite;
   }
 }

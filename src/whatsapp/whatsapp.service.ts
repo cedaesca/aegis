@@ -15,6 +15,7 @@ import { UsersService } from 'src/users/users.service';
 import { WhatsappEvents } from './enums/whatsapp-events.enum';
 import { CommandEvents } from 'src/command/enums/command-events.enum';
 import { User } from 'src/users/entities/user.entity';
+import { InvitesService } from 'src/invites/invites.service';
 
 @Injectable()
 export class WhatsappService {
@@ -29,6 +30,7 @@ export class WhatsappService {
     private readonly eventEmitter: EventEmitter2,
     private readonly configService: ConfigService,
     private readonly usersService: UsersService,
+    private readonly invitesService: InvitesService,
   ) {}
 
   public async onModuleInit() {
@@ -93,6 +95,10 @@ export class WhatsappService {
 
         if (this.isParticipantAddedEvent(message)) {
           return this.handleParticipantJoinedGroup(message);
+        }
+
+        if (this.isParticipantWaitingForApprovalEvent(message)) {
+          return this.handleWaitingList(message);
         }
 
         this.eventEmitter.emit(
@@ -241,6 +247,70 @@ export class WhatsappService {
 
   private isParticipantAddedEvent(message: WAMessage): boolean {
     return message.messageStubType === WAMessageStubType.GROUP_PARTICIPANT_ADD;
+  }
+
+  private isParticipantWaitingForApprovalEvent(message: WAMessage): boolean {
+    return (
+      message.messageStubType ===
+      WAMessageStubType.GROUP_MEMBERSHIP_JOIN_APPROVAL_REQUEST_NON_ADMIN_ADD
+    );
+  }
+
+  private async handleWaitingList(message: WAMessage): Promise<void> {
+    const groupId = message.key.remoteJid;
+
+    if (groupId !== this.configService.get<string>('GROUP_ID')) {
+      return;
+    }
+
+    const isCreated = message.messageStubParameters.find((param) => {
+      if (param.includes('created')) {
+        return param;
+      }
+    });
+
+    if (!isCreated) {
+      return;
+    }
+
+    const newMemberJid = message.messageStubParameters.find((param) => {
+      if (param.includes('@s.whatsapp.net')) {
+        return param;
+      }
+    });
+
+    const phoneNumber = this.getPhoneNumberFromJid(newMemberJid);
+
+    const pendingInvite =
+      await this.invitesService.getPendingInvite(phoneNumber);
+
+    if (!pendingInvite) {
+      return;
+    }
+
+    const inviter = pendingInvite.createdBy;
+    const inviterPhoneNumber = await this.getPhoneNumberFromJid(inviter.jid);
+    const groupAdmins = await this.usersService.getAllAdmins();
+    const adminsJids = groupAdmins.map((admin) => admin.jid);
+
+    await this.usersService.handleUserJoinedGroup(
+      newMemberJid,
+      phoneNumber,
+      inviter,
+    );
+
+    await this.invitesService.markInviteAsUsed(pendingInvite);
+
+    await this.socket.groupRequestParticipantsUpdate(
+      groupId,
+      [newMemberJid],
+      'approve',
+    );
+
+    await this.socket.sendMessage(groupId, {
+      text: `@${phoneNumber} ha sido invitado al grupo por @${inviterPhoneNumber}. Recuerda leer las reglas.`,
+      mentions: [newMemberJid, ...adminsJids],
+    });
   }
 
   private getPhoneNumberFromJid(jid: string): string {

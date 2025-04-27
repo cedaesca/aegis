@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { User } from './entities/user.entity';
 import { Reputation } from './entities/reputation.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, Repository } from 'typeorm';
+import { Between, Not, Repository } from 'typeorm';
 import * as moment from 'moment-timezone';
 import { ConfigService } from '@nestjs/config';
 
@@ -222,6 +222,7 @@ export class UsersService {
   public async handleUserJoinedGroup(
     jid: string,
     phoneNumber: string,
+    inviter: User = null,
   ): Promise<User> {
     const user = await this.userRepository.findOne({
       where: { jid },
@@ -238,8 +239,20 @@ export class UsersService {
     user.leftAt = null;
     user.blockedAt = null;
 
+    if (inviter) {
+      user.invitedBy = inviter;
+    }
+
     await this.userRepository.save(user);
 
     return user;
+  }
+
+  public async getAllAdmins(): Promise<User[]> {
+    const botJid = this.configService.get<string>('BOT_JID');
+
+    return this.userRepository.find({
+      where: { isAdmin: true, jid: Not(botJid) },
+    });
   }
 }

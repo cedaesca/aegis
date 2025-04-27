@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/users/entities/user.entity';
 import { Invite } from './entities/invite.entity';
-import { Not, Repository } from 'typeorm';
-import moment from 'moment-timezone';
+import { IsNull, Not, Repository } from 'typeorm';
+import * as moment from 'moment-timezone';
 
 @Injectable()
 export class InvitesService {
@@ -56,7 +56,7 @@ export class InvitesService {
 
     await this.inviteRepository.save(invite);
 
-    return true;
+    return invite;
   }
 
   public async deleteInvite(phoneNumber: string): Promise<boolean> {
@@ -96,7 +96,8 @@ export class InvitesService {
     invitedPhoneNumber: string,
   ): Promise<Invite | null> {
     const invite = await this.inviteRepository.findOne({
-      where: { invitedPhoneNumber, usedAt: Not(null) },
+      where: { invitedPhoneNumber, usedAt: IsNull() },
+      relations: ['createdBy'],
     });
 
     if (!invite) {

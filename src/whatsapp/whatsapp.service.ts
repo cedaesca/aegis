@@ -76,6 +76,23 @@ export class WhatsappService {
     });
   }
 
+  @OnEvent(WhatsappEvents.InvitationCreated)
+  public async handleInvitationCreatedEvent(invite: Invite) {
+    const pendingMembersList = await this.getPendingMembersList();
+
+    const invitedParticipant = pendingMembersList.find((member) => {
+      const memberPhoneNumber = this.getPhoneNumberFromJid(member.jid);
+
+      return memberPhoneNumber === invite.invitedPhoneNumber;
+    });
+
+    if (!invitedParticipant) {
+      return;
+    }
+
+    this.approvePendingInvite(invitedParticipant.jid, invite);
+  }
+
   private async sendMessage(
     jid: string,
     content: AnyMessageContent,
@@ -169,7 +186,11 @@ export class WhatsappService {
     return true;
   }
 
-  private async getPendingMembersList(): Promise<object[]> {
+  private async getPendingMembersList(): Promise<
+    {
+      [key: string]: string;
+    }[]
+  > {
     const list = await this.socket.groupRequestParticipantsList(
       this.configService.get<string>('GROUP_ID'),
     );
@@ -302,7 +323,10 @@ export class WhatsappService {
     const inviter = invite.createdBy;
     const inviterPhoneNumber = await this.getPhoneNumberFromJid(inviter.jid);
     const groupAdmins = await this.usersService.getAllAdmins();
-    const adminsJids = groupAdmins.map((admin) => admin.jid);
+
+    const adminsJids = groupAdmins
+      .map((admin) => admin.jid)
+      .filter((jid) => jid !== inviter.jid);
 
     await this.usersService.handleUserJoinedGroup(
       newMemberJid,
@@ -319,8 +343,8 @@ export class WhatsappService {
     );
 
     await this.socket.sendMessage(this.groupId, {
-      text: `@${invite.invitedPhoneNumber} ha sido invitado al grupo por @${inviterPhoneNumber}. Recuerda leer las reglas.`,
-      mentions: [newMemberJid, ...adminsJids],
+      text: `@${invite.invitedPhoneNumber} ha sido invitado al grupo por @${inviterPhoneNumber}\n\nRecuerda leer las reglas disponibles en la descripción del grupo.`,
+      mentions: [newMemberJid, inviter.jid, ...adminsJids],
     });
   }
 

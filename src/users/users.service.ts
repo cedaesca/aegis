@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { User } from './entities/user.entity';
 import { Reputation } from './entities/reputation.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, Not, Repository } from 'typeorm';
+import { Between, FindOptionsWhere, IsNull, Not, Repository } from 'typeorm';
 import * as moment from 'moment-timezone';
 import { ConfigService } from '@nestjs/config';
 
@@ -144,9 +144,12 @@ export class UsersService {
     });
   }
 
-  public async getUserByPhoneNumber(phoneNumber: string): Promise<User | null> {
+  public async getUserByPhoneNumber(
+    phoneNumber: string,
+    whereOptions: FindOptionsWhere<User> = {},
+  ): Promise<User | null> {
     return this.userRepository.findOne({
-      where: { phoneNumber },
+      where: { phoneNumber, ...whereOptions },
     });
   }
 
@@ -253,6 +256,18 @@ export class UsersService {
 
     return this.userRepository.find({
       where: { isAdmin: true, jid: Not(botJid) },
+    });
+  }
+
+  public async getIsUserInGroupByPhoneNumber(
+    phoneNumber: string,
+  ): Promise<User | null> {
+    return this.userRepository.findOne({
+      where: {
+        phoneNumber,
+        leftAt: IsNull(),
+        bannedAt: IsNull(),
+      },
     });
   }
 }

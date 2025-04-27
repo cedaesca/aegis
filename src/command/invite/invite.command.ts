@@ -12,11 +12,13 @@ import { InvitesService } from 'src/invites/invites.service';
 import { UsersService } from 'src/users/users.service';
 import { User } from 'src/users/entities/user.entity';
 import * as moment from 'moment-timezone';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { WhatsappEvents } from 'src/whatsapp/enums/whatsapp-events.enum';
 
 @Injectable()
 @IsCommand()
 export class InviteCommand extends Command {
-  protected name = 'invitacion';
+  protected name = 'inv';
   protected description = 'Invite a un nuevo participante al grupo.';
   protected enforceGroupCooldown = true;
   protected visibility = CommandVisibility.Private;
@@ -31,6 +33,7 @@ export class InviteCommand extends Command {
   public constructor(
     private readonly invitesService: InvitesService,
     private readonly usersService: UsersService,
+    private readonly eventEmitter: EventEmitter2,
   ) {
     super();
   }
@@ -43,12 +46,12 @@ export class InviteCommand extends Command {
 
   public getUsage(): string {
     const subCommands = [
-      `- /${this.name} *${SubCommands.Authorize}* _numeroDeTelefono_ - Autorizas la invitación para una persona.\n\n`,
+      `- /${this.name} *${SubCommands.Create}* _numeroDeTelefono_ - Autorizas la invitación para una persona.\n\n`,
       `- /${this.name} *${SubCommands.Revoke}* _numeroDeTelefono_ - Revocas la invitación (no usada) de una persona.\n`,
     ];
 
     const examples = [
-      `- _/${this.name} ${SubCommands.Authorize} 584141234567_\n`,
+      `- _/${this.name} ${SubCommands.Create} 584141234567_\n`,
       `- _/${this.name} ${SubCommands.Revoke} 584141234567_\n`,
     ];
 
@@ -60,6 +63,10 @@ export class InviteCommand extends Command {
     context: InteractionContext,
   ): Promise<ReplyAction> {
     const [subCommand, target] = args;
+
+    if (context.isGroup) {
+      return { private: this.getCommandForbiddenReactionAction() };
+    }
 
     this.invitesService.setInviter(context.sender);
     this.setSender(context.sender);
@@ -78,7 +85,7 @@ export class InviteCommand extends Command {
       return { private: this.getCommandErrorReactionAction() };
     }
 
-    if (subCommand === SubCommands.Authorize) {
+    if (subCommand === SubCommands.Create) {
       const meetsReputationRequirements =
         await this.meetsReputationRequirements();
 
@@ -103,6 +110,22 @@ export class InviteCommand extends Command {
 
   private async authorizeInvite(target: string): Promise<ReplyAction> {
     const targetUser = await this.usersService.getUserByPhoneNumber(target);
+
+    if (target.length > 20) {
+      return {
+        private: this.getCommandErrorReactionAction(),
+      };
+    }
+
+    if (target === this.sender.phoneNumber) {
+      return {
+        private: {
+          text: 'No puede invitarse a usted mismo.',
+          type: ReplyActionType.Message,
+        },
+      };
+    }
+
     const hasInviteCooldown = await this.hasInviteCooldown();
 
     if (hasInviteCooldown) {
@@ -114,10 +137,19 @@ export class InviteCommand extends Command {
       };
     }
 
-    if (targetUser) {
+    if (targetUser && !targetUser?.leftAt && !targetUser?.bannedAt) {
       return {
         private: {
           text: `La persona ya es parte del grupo.`,
+          type: ReplyActionType.Message,
+        },
+      };
+    }
+
+    if (targetUser?.bannedAt) {
+      return {
+        private: {
+          text: 'Esta persona fue expulsada del grupo por un administrador y no podrá ser invitada de vuelta.',
           type: ReplyActionType.Message,
         },
       };
@@ -140,9 +172,19 @@ export class InviteCommand extends Command {
       return { private: this.getCommandErrorReactionAction() };
     }
 
+    this.eventEmitter.emit(WhatsappEvents.InvitationCreated, invite);
+
+    let wasMemberCopy = '';
+
+    if (targetUser) {
+      const reputation = await this.usersService.getReputationCount(targetUser);
+
+      wasMemberCopy = `\n\n_Esta persona ya formaba parte del grupo antes, una vez se una al grupo, usted aparecerá como su referidor y su reputación negativa *(${reputation.negative})* pasará a afectarle directamente a usted._`;
+    }
+
     return {
       private: {
-        text: `La invitación para ${target} ha sido autorizada.\n\nSi ya estaba en la lista de espera, será aceptado automáticamente, sino, puede enviarle el enlace de invitación.`,
+        text: `La invitación para ${target} ha sido creada.\n\nSi ya estaba en la lista de espera, será aceptado automáticamente, sino, puede enviarle el enlace de invitación.\n\n🚨 Si la persona aún no se ha unido, puede revocar la invitación con el comando _/${this.name} ${SubCommands.Revoke} ${target}_${wasMemberCopy}`,
         type: ReplyActionType.Message,
       },
     };
@@ -169,7 +211,7 @@ export class InviteCommand extends Command {
     );
 
     if (
-      inviterReputation.positive + 5 < this.MIN_AUTHORIZE_REPUTATION ||
+      inviterReputation.positive < this.MIN_AUTHORIZE_REPUTATION ||
       inviterReputation.negative > this.MAX_NEGATIVE_REPUTATION
     ) {
       return false;

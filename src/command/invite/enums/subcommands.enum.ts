@@ -1,4 +1,4 @@
 export enum SubCommands {
-  Authorize = 'autorizar',
+  Create = 'crear',
   Revoke = 'revocar',
 }

@@ -29,7 +29,10 @@ export class User {
   @OneToMany(() => Reputation, (reputation) => reputation.giver)
   givenReputations: Reputation[];
 
-  @ManyToOne(() => User, (user) => user.invitedUsers, { nullable: true })
+  @ManyToOne(() => User, (user) => user.invitedUsers, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
   invitedBy?: User;
 
   @OneToMany(() => User, (user) => user.invitedBy)
@@ -41,7 +44,10 @@ export class User {
   @Column({ type: 'timestamp', nullable: true, default: null })
   blockedAt?: Date;
 
-  @ManyToOne(() => User, (user) => user.blockedUsers, { nullable: true })
+  @ManyToOne(() => User, (user) => user.blockedUsers, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
   blockedBy?: User;
 
   @OneToMany(() => User, (user) => user.blockedBy)
@@ -53,7 +59,10 @@ export class User {
   @Column({ type: 'timestamp', nullable: true, default: null })
   bannedAt?: Date;
 
-  @ManyToOne(() => User, (user) => user.bannedUsers, { nullable: true })
+  @ManyToOne(() => User, (user) => user.bannedUsers, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
   bannedBy?: User;
 
   @OneToMany(() => User, (user) => user.bannedBy)

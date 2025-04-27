@@ -15,7 +15,7 @@ export class Invite {
   @Column()
   invitedPhoneNumber: string;
 
-  @ManyToOne(() => User, (user) => user.invites)
+  @ManyToOne(() => User, (user) => user.invites, { onDelete: 'CASCADE' })
   createdBy: User;
 
   @Column({ default: false })

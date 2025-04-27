@@ -9,6 +9,7 @@ import { CommandModule } from './command/command.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from './users/users.module';
 import { RedisModule } from './redis/redis.module';
+import { InvitesModule } from './invites/invites.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { RedisModule } from './redis/redis.module';
     CommandModule,
     UsersModule,
     RedisModule,
+    InvitesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

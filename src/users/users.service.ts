@@ -191,8 +191,7 @@ export class UsersService {
   }
 
   public async markAsLeaverByJid(jid: string): Promise<boolean> {
-    const timezone = this.configService.get<string>('TZ');
-    const now = moment().tz(timezone).toDate();
+    const now = moment().toDate();
 
     const user = await this.userRepository.findOne({
       where: { jid },

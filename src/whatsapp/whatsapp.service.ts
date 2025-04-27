@@ -9,10 +9,12 @@ import makeWASocket, {
   DisconnectReason,
   ConnectionState,
   WAMessage,
+  WAMessageStubType,
 } from '@whiskeysockets/baileys';
 import { UsersService } from 'src/users/users.service';
 import { WhatsappEvents } from './enums/whatsapp-events.enum';
 import { CommandEvents } from 'src/command/enums/command-events.enum';
+import { User } from 'src/users/entities/user.entity';
 
 @Injectable()
 export class WhatsappService {
@@ -85,6 +87,14 @@ export class WhatsappService {
           return;
         }
 
+        if (this.isParticipantLeftEvent(message)) {
+          return this.handleParticipantLeft(message);
+        }
+
+        if (this.isParticipantAddedEvent(message)) {
+          return this.handleParticipantJoinedGroup(message);
+        }
+
         this.eventEmitter.emit(
           WhatsappEvents.IncomingMessage,
           message,
@@ -139,7 +149,7 @@ export class WhatsappService {
 
     if (!isGroupMessage) {
       const doesSenderBelongsToGroup =
-        await this.doesSenderBelongsToGroup(senderJid);
+        await this.usersService.isGroupMember(senderJid);
 
       if (!doesSenderBelongsToGroup) {
         return false;
@@ -147,6 +157,14 @@ export class WhatsappService {
     }
 
     return true;
+  }
+
+  private async getPendingMembersList(): Promise<object[]> {
+    const list = await this.socket.groupRequestParticipantsList(
+      this.configService.get<string>('GROUP_ID'),
+    );
+
+    return list;
   }
 
   private isGroupMessage(message: WAMessage): boolean {
@@ -164,7 +182,7 @@ export class WhatsappService {
       return {
         jid: participant.id,
         isAdmin: participant.admin === 'admin',
-        phoneNumber: participant.id.split('@')[0],
+        phoneNumber: this.getPhoneNumberFromJid(participant.id),
       };
     });
 
@@ -181,5 +199,51 @@ export class WhatsappService {
     return groupMetadata.participants.some(
       (participant) => participant.id === senderJid,
     );
+  }
+
+  private async handleParticipantLeft(message: WAMessage) {
+    const groupId = message.key.remoteJid;
+
+    if (groupId !== this.configService.get<string>('GROUP_ID')) {
+      return;
+    }
+
+    this.usersService.markAsLeaverByJid(message.key.participant);
+  }
+
+  private async handleParticipantJoinedGroup(
+    message: WAMessage,
+  ): Promise<User | boolean> {
+    const groupId = message.key.remoteJid;
+
+    if (groupId !== this.configService.get<string>('GROUP_ID')) {
+      return false;
+    }
+
+    const jid = message.messageStubParameters.find((param) => {
+      if (param.includes('@s.whatsapp.net')) {
+        return param;
+      }
+    });
+
+    const phoneNumber = this.getPhoneNumberFromJid(jid);
+
+    const user = this.usersService.handleUserJoinedGroup(jid, phoneNumber);
+
+    return user;
+  }
+
+  private isParticipantLeftEvent(message: WAMessage): boolean {
+    return (
+      message.messageStubType === WAMessageStubType.GROUP_PARTICIPANT_LEAVE
+    );
+  }
+
+  private isParticipantAddedEvent(message: WAMessage): boolean {
+    return message.messageStubType === WAMessageStubType.GROUP_PARTICIPANT_ADD;
+  }
+
+  private getPhoneNumberFromJid(jid: string): string {
+    return jid.split('@')[0];
   }
 }

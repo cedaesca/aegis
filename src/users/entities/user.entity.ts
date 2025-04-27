@@ -43,6 +43,18 @@ export class User {
   @OneToMany(() => User, (user) => user.blockedBy)
   blockedUsers: User[];
 
+  @Column({ type: 'timestamp', nullable: true, default: null })
+  leftAt: Date;
+
+  @Column({ type: 'timestamp', nullable: true, default: null })
+  bannedAt: Date;
+
+  @ManyToOne(() => User, (user) => user.bannedUsers, { nullable: true })
+  bannedBy: User;
+
+  @OneToMany(() => User, (user) => user.bannedBy)
+  bannedUsers: User[];
+
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   createdAt: Date;
 

@@ -189,4 +189,58 @@ export class UsersService {
       where: { giver: this.user, receiver: target },
     });
   }
+
+  public async markAsLeaverByJid(jid: string): Promise<boolean> {
+    const timezone = this.configService.get<string>('TZ');
+    const now = moment().tz(timezone).toDate();
+
+    const user = await this.userRepository.findOne({
+      where: { jid },
+    });
+
+    if (!user) {
+      return false;
+    }
+
+    user.leftAt = now;
+    await this.userRepository.save(user);
+
+    return true;
+  }
+
+  public async isGroupMember(jid: string): Promise<boolean> {
+    const user = await this.userRepository.findOne({
+      where: { jid },
+    });
+
+    if (!user || user?.leftAt || user?.blockedAt) {
+      return false;
+    }
+
+    return true;
+  }
+
+  public async handleUserJoinedGroup(
+    jid: string,
+    phoneNumber: string,
+  ): Promise<User> {
+    const user = await this.userRepository.findOne({
+      where: { jid },
+    });
+
+    if (!user) {
+      return this.createUser({
+        jid,
+        isAdmin: false,
+        phoneNumber,
+      });
+    }
+
+    user.leftAt = null;
+    user.blockedAt = null;
+
+    await this.userRepository.save(user);
+
+    return user;
+  }
 }

@@ -7,6 +7,7 @@ import {
   BeforeUpdate,
 } from 'typeorm';
 import { Reputation } from './reputation.entity';
+import { Invite } from 'src/invites/entities/invite.entity';
 
 @Entity()
 export class User {
@@ -28,20 +29,44 @@ export class User {
   @OneToMany(() => Reputation, (reputation) => reputation.giver)
   givenReputations: Reputation[];
 
-  @ManyToOne(() => User, (user) => user.invitedUsers, { nullable: true })
-  invitedBy: User;
+  @ManyToOne(() => User, (user) => user.invitedUsers, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  invitedBy?: User;
 
   @OneToMany(() => User, (user) => user.invitedBy)
   invitedUsers: User[];
 
-  @Column({ type: 'timestamp', nullable: true, default: null })
-  blockedAt: Date;
+  @OneToMany(() => Invite, (invite) => invite.createdBy)
+  invites: Invite[];
 
-  @ManyToOne(() => User, (user) => user.blockedUsers, { nullable: true })
-  blockedBy: User;
+  @Column({ type: 'timestamp', nullable: true, default: null })
+  blockedAt?: Date;
+
+  @ManyToOne(() => User, (user) => user.blockedUsers, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  blockedBy?: User;
 
   @OneToMany(() => User, (user) => user.blockedBy)
   blockedUsers: User[];
+
+  @Column({ type: 'timestamp', nullable: true, default: null })
+  leftAt?: Date;
+
+  @Column({ type: 'timestamp', nullable: true, default: null })
+  bannedAt?: Date;
+
+  @ManyToOne(() => User, (user) => user.bannedUsers, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  bannedBy?: User;
+
+  @OneToMany(() => User, (user) => user.bannedBy)
+  bannedUsers: User[];
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   createdAt: Date;

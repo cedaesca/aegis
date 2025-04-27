@@ -49,7 +49,7 @@ export class CommandService implements OnModuleInit {
   ): Promise<void> {
     const senderJid = message.key.remoteJid;
     let incomingMessage =
-      message.message.conversation ||
+      message.message?.conversation ||
       message.message?.extendedTextMessage?.text;
 
     const commandName = incomingMessage?.split(' ')[0]?.slice(1);
@@ -59,8 +59,8 @@ export class CommandService implements OnModuleInit {
       isGroupMessage ? message.key.participant : senderJid,
     );
 
-    const isSenderAdmin = sender.isAdmin;
-    const isSenderBlocked = sender.blockedAt ? true : false;
+    const isSenderAdmin = sender?.isAdmin;
+    const isSenderBlocked = sender?.blockedAt ? true : false;
 
     if (message.message?.extendedTextMessage?.contextInfo?.mentionedJid) {
       incomingMessage = this.replaceMentionWithJid(

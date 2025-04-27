@@ -11,10 +11,7 @@ import { Actions } from './enums/actions.enum';
 import { Values } from './enums/values.enum';
 import { User } from 'src/users/entities/user.entity';
 import * as moment from 'moment-timezone';
-import {
-  COMMAND_APPROVED_EMOJI,
-  COMMAND_FORBIDDEN_EMOJI,
-} from '../constants/general-constants';
+import { COMMAND_APPROVED_EMOJI } from '../constants/general-constants';
 
 @Injectable()
 @IsCommand()

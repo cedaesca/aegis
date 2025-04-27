@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { User } from './entities/user.entity';
 import { Reputation } from './entities/reputation.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, Repository } from 'typeorm';
+import { Between, FindOptionsWhere, IsNull, Not, Repository } from 'typeorm';
 import * as moment from 'moment-timezone';
 import { ConfigService } from '@nestjs/config';
 
@@ -144,9 +144,12 @@ export class UsersService {
     });
   }
 
-  public async getUserByPhoneNumber(phoneNumber: string): Promise<User | null> {
+  public async getUserByPhoneNumber(
+    phoneNumber: string,
+    whereOptions: FindOptionsWhere<User> = {},
+  ): Promise<User | null> {
     return this.userRepository.findOne({
-      where: { phoneNumber },
+      where: { phoneNumber, ...whereOptions },
     });
   }
 
@@ -188,5 +191,100 @@ export class UsersService {
     return this.reputationRepository.findOne({
       where: { giver: this.user, receiver: target },
     });
+  }
+
+  public async markAsLeaverByJid(jid: string): Promise<boolean> {
+    const now = moment().toDate();
+
+    const user = await this.userRepository.findOne({
+      where: { jid },
+    });
+
+    if (!user) {
+      return false;
+    }
+
+    user.leftAt = now;
+    await this.userRepository.save(user);
+
+    return true;
+  }
+
+  public async isGroupMember(jid: string): Promise<boolean> {
+    const user = await this.userRepository.findOne({
+      where: { jid },
+    });
+
+    if (!user || user?.leftAt || user?.blockedAt) {
+      return false;
+    }
+
+    return true;
+  }
+
+  public async handleUserJoinedGroup(
+    jid: string,
+    phoneNumber: string,
+    inviter: User = null,
+  ): Promise<User> {
+    const user = await this.userRepository.findOne({
+      where: { jid },
+    });
+
+    if (!user) {
+      return this.createUser({
+        jid,
+        isAdmin: false,
+        phoneNumber,
+      });
+    }
+
+    user.leftAt = null;
+    user.blockedAt = null;
+
+    if (inviter) {
+      user.invitedBy = inviter;
+    }
+
+    await this.userRepository.save(user);
+
+    return user;
+  }
+
+  public async getAllAdmins(): Promise<User[]> {
+    const botJid = this.configService.get<string>('BOT_JID');
+
+    return this.userRepository.find({
+      where: { isAdmin: true, jid: Not(botJid) },
+    });
+  }
+
+  public async getIsUserInGroupByPhoneNumber(
+    phoneNumber: string,
+  ): Promise<User | null> {
+    return this.userRepository.findOne({
+      where: {
+        phoneNumber,
+        leftAt: IsNull(),
+        bannedAt: IsNull(),
+      },
+    });
+  }
+
+  public async markUserAsBanned(
+    targetJid: string,
+    issuedByJid: string,
+  ): Promise<User> {
+    const [banner, banned] = await Promise.all([
+      this.userRepository.findOneBy({ jid: issuedByJid }),
+      this.userRepository.findOneBy({ jid: targetJid }),
+    ]);
+
+    banned.bannedAt = moment().toDate();
+    banned.bannedBy = banner;
+
+    await this.userRepository.save(banned);
+
+    return banned;
   }
 }

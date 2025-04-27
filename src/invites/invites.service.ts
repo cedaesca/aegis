@@ -13,9 +13,17 @@ export class InvitesService {
     private readonly inviteRepository: Repository<Invite>,
   ) {}
 
-  public setInvite(inviter: User): this {
+  public setInviter(inviter: User): this {
     this.inviter = inviter;
     return this;
+  }
+
+  public async isPendingInvite(invitedPhoneNumber: string): Promise<boolean> {
+    const pendingInvite = await this.inviteRepository.findOne({
+      where: { invitedPhoneNumber, usedAt: null },
+    });
+
+    return !!pendingInvite;
   }
 
   public async createInvite(
@@ -46,6 +54,8 @@ export class InvitesService {
     invite.isSystemInvite = systemInvite;
 
     await this.inviteRepository.save(invite);
+
+    return true;
   }
 
   public async deleteInvite(phoneNumber: string): Promise<boolean> {

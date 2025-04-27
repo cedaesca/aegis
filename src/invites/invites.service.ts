@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/users/entities/user.entity';
 import { Invite } from './entities/invite.entity';
-import { IsNull, Not, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import * as moment from 'moment-timezone';
 
 @Injectable()
@@ -113,5 +113,16 @@ export class InvitesService {
     await this.inviteRepository.save(invite);
 
     return invite;
+  }
+
+  public async getPendingInvitesByPhoneNumbers(
+    invitedPhoneNumbers: string[],
+  ): Promise<Invite[]> {
+    return this.inviteRepository.find({
+      where: {
+        invitedPhoneNumber: In(invitedPhoneNumbers),
+        usedAt: IsNull(),
+      },
+    });
   }
 }

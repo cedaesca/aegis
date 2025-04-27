@@ -164,6 +164,7 @@ export class WhatsappService {
 
     if (connection === 'open') {
       this.syncGroupParticipants();
+      this.syncPendingMembersList();
 
       this.logger.log('Opened connection');
     }
@@ -378,5 +379,32 @@ export class WhatsappService {
 
   private getPhoneNumberFromJid(jid: string): string {
     return jid.split('@')[0];
+  }
+
+  private async syncPendingMembersList() {
+    const pendingMembersList = await this.getPendingMembersList();
+    let totalInvitesHandled = 0;
+
+    if (pendingMembersList.length === 0) {
+      this.logger.log('No pending members to sync');
+
+      return;
+    }
+
+    for (const member of pendingMembersList) {
+      const phoneNumber = this.getPhoneNumberFromJid(member.jid);
+
+      const pendingInvite =
+        await this.invitesService.getPendingInvite(phoneNumber);
+
+      if (!pendingInvite) {
+        continue;
+      }
+
+      this.approvePendingInvite(member.jid, pendingInvite);
+      totalInvitesHandled++;
+    }
+
+    this.logger.log(`Total waitlist members handled: ${totalInvitesHandled}`);
   }
 }

@@ -16,6 +16,7 @@ import { WhatsappEvents } from './enums/whatsapp-events.enum';
 import { CommandEvents } from 'src/command/enums/command-events.enum';
 import { User } from 'src/users/entities/user.entity';
 import { InvitesService } from 'src/invites/invites.service';
+import { Invite } from 'src/invites/entities/invite.entity';
 
 @Injectable()
 export class WhatsappService {
@@ -25,6 +26,7 @@ export class WhatsappService {
   private saveCreds: () => Promise<void>;
 
   private isSyncingGroupParticipants = true;
+  private groupId: string;
 
   public constructor(
     private readonly eventEmitter: EventEmitter2,
@@ -35,6 +37,8 @@ export class WhatsappService {
 
   public async onModuleInit() {
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_aegis');
+
+    this.groupId = this.configService.get<string>('GROUP_ID');
 
     this.saveCreds = saveCreds;
     this.socket = makeWASocket({
@@ -210,7 +214,7 @@ export class WhatsappService {
   private async handleParticipantLeft(message: WAMessage) {
     const groupId = message.key.remoteJid;
 
-    if (groupId !== this.configService.get<string>('GROUP_ID')) {
+    if (groupId !== this.groupId) {
       return;
     }
 
@@ -222,7 +226,7 @@ export class WhatsappService {
   ): Promise<User | boolean> {
     const groupId = message.key.remoteJid;
 
-    if (groupId !== this.configService.get<string>('GROUP_ID')) {
+    if (groupId !== this.groupId) {
       return false;
     }
 
@@ -259,7 +263,7 @@ export class WhatsappService {
   private async handleWaitingList(message: WAMessage): Promise<void> {
     const groupId = message.key.remoteJid;
 
-    if (groupId !== this.configService.get<string>('GROUP_ID')) {
+    if (groupId !== this.groupId) {
       return;
     }
 
@@ -288,27 +292,34 @@ export class WhatsappService {
       return;
     }
 
-    const inviter = pendingInvite.createdBy;
+    this.approvePendingInvite(newMemberJid, pendingInvite);
+  }
+
+  private async approvePendingInvite(
+    newMemberJid: string,
+    invite: Invite,
+  ): Promise<void> {
+    const inviter = invite.createdBy;
     const inviterPhoneNumber = await this.getPhoneNumberFromJid(inviter.jid);
     const groupAdmins = await this.usersService.getAllAdmins();
     const adminsJids = groupAdmins.map((admin) => admin.jid);
 
     await this.usersService.handleUserJoinedGroup(
       newMemberJid,
-      phoneNumber,
+      invite.invitedPhoneNumber,
       inviter,
     );
 
-    await this.invitesService.markInviteAsUsed(pendingInvite);
+    await this.invitesService.markInviteAsUsed(invite);
 
     await this.socket.groupRequestParticipantsUpdate(
-      groupId,
+      this.groupId,
       [newMemberJid],
       'approve',
     );
 
-    await this.socket.sendMessage(groupId, {
-      text: `@${phoneNumber} ha sido invitado al grupo por @${inviterPhoneNumber}. Recuerda leer las reglas.`,
+    await this.socket.sendMessage(this.groupId, {
+      text: `@${invite.invitedPhoneNumber} ha sido invitado al grupo por @${inviterPhoneNumber}. Recuerda leer las reglas.`,
       mentions: [newMemberJid, ...adminsJids],
     });
   }

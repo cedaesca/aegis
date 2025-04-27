@@ -270,4 +270,21 @@ export class UsersService {
       },
     });
   }
+
+  public async markUserAsBanned(
+    targetJid: string,
+    issuedByJid: string,
+  ): Promise<User> {
+    const [banner, banned] = await Promise.all([
+      this.userRepository.findOneBy({ jid: issuedByJid }),
+      this.userRepository.findOneBy({ jid: targetJid }),
+    ]);
+
+    banned.bannedAt = moment().toDate();
+    banned.bannedBy = banner;
+
+    await this.userRepository.save(banned);
+
+    return banned;
+  }
 }

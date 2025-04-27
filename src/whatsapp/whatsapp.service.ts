@@ -122,6 +122,10 @@ export class WhatsappService {
           return this.handleWaitingList(message);
         }
 
+        if (this.isParticipantKickedEvent(message)) {
+          return this.handleParticipantKicked(message);
+        }
+
         this.eventEmitter.emit(
           WhatsappEvents.IncomingMessage,
           message,
@@ -242,6 +246,24 @@ export class WhatsappService {
     this.usersService.markAsLeaverByJid(message.key.participant);
   }
 
+  private async handleParticipantKicked(message: WAMessage) {
+    const groupId = message.key.remoteJid;
+
+    if (groupId !== this.groupId) {
+      return;
+    }
+
+    const kickedParticipantJid = message.messageStubParameters.find((param) => {
+      if (param.includes('@s.whatsapp.net')) {
+        return param;
+      }
+    });
+
+    const kickedByJid = message.key.participant;
+
+    this.usersService.markUserAsBanned(kickedParticipantJid, kickedByJid);
+  }
+
   private async handleParticipantJoinedGroup(
     message: WAMessage,
   ): Promise<User | boolean> {
@@ -278,6 +300,12 @@ export class WhatsappService {
     return (
       message.messageStubType ===
       WAMessageStubType.GROUP_MEMBERSHIP_JOIN_APPROVAL_REQUEST_NON_ADMIN_ADD
+    );
+  }
+
+  private isParticipantKickedEvent(message: WAMessage): boolean {
+    return (
+      message.messageStubType === WAMessageStubType.GROUP_PARTICIPANT_REMOVE
     );
   }
 

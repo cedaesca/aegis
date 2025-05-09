@@ -291,11 +291,33 @@ export class UsersService {
     return banned;
   }
 
-  public async giveWarningTo(
+  public async giveWarningToJid(
     targetJid: string,
     reason: string,
   ): Promise<boolean> {
     const target = await this.userRepository.findOneBy({ jid: targetJid });
+
+    if (target.isAdmin) {
+      return false;
+    }
+
+    const warning = new Warning();
+    warning.givenTo = target;
+    warning.givenBy = this.user;
+    warning.reason = reason;
+
+    await this.warningRepository.save(warning);
+
+    return true;
+  }
+
+  public async giveWarningToPhoneNumber(
+    targetPhoneNumber: string,
+    reason: string,
+  ): Promise<boolean> {
+    const target = await this.userRepository.findOneBy({
+      phoneNumber: targetPhoneNumber,
+    });
 
     if (target.isAdmin) {
       return false;
@@ -331,8 +353,27 @@ export class UsersService {
     return true;
   }
 
-  public async getUserWarnings(targetJid: string): Promise<Warning[]> {
+  public async getUserWarningsByJid(targetJid: string): Promise<Warning[]> {
     const target = await this.userRepository.findOneBy({ jid: targetJid });
+
+    if (!target) {
+      return [];
+    }
+
+    const warnings = await this.warningRepository.find({
+      where: { givenTo: target },
+      relations: { givenBy: true },
+    });
+
+    return warnings;
+  }
+
+  public async getUserWarningsByPhoneNumber(
+    targetPhoneNumber: string,
+  ): Promise<Warning[]> {
+    const target = await this.userRepository.findOneBy({
+      phoneNumber: targetPhoneNumber,
+    });
 
     if (!target) {
       return [];
@@ -358,5 +399,55 @@ export class UsersService {
     });
 
     return warningsCount;
+  }
+
+  public async removeWarningByJid(
+    targetJid: string,
+    warningId: number,
+  ): Promise<Warning | null> {
+    const target = await this.userRepository.findOneBy({ jid: targetJid });
+
+    if (!target) {
+      return null;
+    }
+
+    const warning = await this.warningRepository.findOneBy({
+      id: warningId,
+      givenTo: target,
+    });
+
+    if (!warning) {
+      return null;
+    }
+
+    await this.warningRepository.delete(warningId);
+
+    return warning;
+  }
+
+  public async removeWarningByPhoneNumber(
+    targetPhoneNumber: string,
+    warningId: number,
+  ): Promise<Warning | null> {
+    const target = await this.userRepository.findOneBy({
+      phoneNumber: targetPhoneNumber,
+    });
+
+    if (!target) {
+      return null;
+    }
+
+    const warning = await this.warningRepository.findOneBy({
+      id: warningId,
+      givenTo: target,
+    });
+
+    if (!warning) {
+      return null;
+    }
+
+    await this.warningRepository.delete(warningId);
+
+    return warning;
   }
 }

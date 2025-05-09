@@ -11,6 +11,7 @@ import {
 import { Command } from '../core/command';
 import { SubCommands } from './enums/subcommands.enum';
 import * as moment from 'moment-timezone';
+import { Warning } from 'src/users/entities/warning.entity';
 
 @IsCommand()
 @Injectable()
@@ -51,7 +52,11 @@ export class WarnCommand extends Command {
     }
 
     if (action === SubCommands.Check) {
-      return this.checkWarnings(target);
+      return this.checkWarnings(target, context);
+    }
+
+    if (action === SubCommands.Remove) {
+      return this.removeWarning(target, context, value);
     }
 
     return {
@@ -91,7 +96,16 @@ export class WarnCommand extends Command {
       };
     }
 
-    const givenWarning = await this.usersService.giveWarningTo(target, reason);
+    let givenWarning: boolean = false;
+
+    if (context.isGroup) {
+      givenWarning = await this.usersService.giveWarningToJid(target, reason);
+    } else {
+      givenWarning = await this.usersService.giveWarningToPhoneNumber(
+        this.formatPhoneNumber(target),
+        reason,
+      );
+    }
 
     if (!givenWarning) {
       return {
@@ -116,10 +130,21 @@ export class WarnCommand extends Command {
     };
   }
 
-  private async checkWarnings(target: string): Promise<ReplyAction> {
-    const warnings = await this.usersService.getUserWarnings(target);
+  private async checkWarnings(
+    target: string,
+    context: InteractionContext,
+  ): Promise<ReplyAction> {
+    let warnings: Warning[] = [];
 
-    if (!warnings) {
+    if (context.isGroup) {
+      warnings = await this.usersService.getUserWarningsByJid(target);
+    } else {
+      warnings = await this.usersService.getUserWarningsByPhoneNumber(
+        this.formatPhoneNumber(target),
+      );
+    }
+
+    if (!warnings || warnings.length === 0) {
       return {
         private: {
           text: 'No se encontraron advertencias para este usuario.',
@@ -149,9 +174,52 @@ export class WarnCommand extends Command {
     };
   }
 
+  private async removeWarning(
+    target: string,
+    context: InteractionContext,
+    value: string,
+  ): Promise<ReplyAction> {
+    const warningId = parseInt(value, 10);
+
+    if (isNaN(warningId)) {
+      return {
+        private: this.getCommandErrorReactionAction(),
+      };
+    }
+
+    let removedWarning: Warning | null = null;
+    const isGroup = context.isGroup;
+
+    if (isGroup) {
+      removedWarning = await this.usersService.removeWarningByJid(
+        target,
+        warningId,
+      );
+    } else {
+      removedWarning = await this.usersService.removeWarningByPhoneNumber(
+        this.formatPhoneNumber(target),
+        warningId,
+      );
+    }
+
+    if (!removedWarning) {
+      return {
+        private: this.getCommandErrorReactionAction(),
+      };
+    }
+
+    return {
+      private: this.getCommandApprovedReactionAction(),
+    };
+  }
+
   private buildReasonFromArgs(args: string[]): string {
     const reason = args.slice(2).join(' ');
 
     return reason;
+  }
+
+  private formatPhoneNumber(phoneNumber: string): string {
+    return phoneNumber.replace('+', '').replace('-', '');
   }
 }

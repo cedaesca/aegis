@@ -12,6 +12,8 @@ import { Command } from '../core/command';
 import { SubCommands } from './enums/subcommands.enum';
 import * as moment from 'moment-timezone';
 import { Warning } from 'src/users/entities/warning.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { CommandEvents } from '../enums/command-events.enum';
 
 @IsCommand()
 @Injectable()
@@ -25,7 +27,10 @@ export class WarnCommand extends Command {
 
   private readonly maxWarningsLimit = 3;
 
-  constructor(private readonly usersService: UsersService) {
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly eventEmitter: EventEmitter2,
+  ) {
     super();
   }
 
@@ -96,7 +101,7 @@ export class WarnCommand extends Command {
       };
     }
 
-    let givenWarning: boolean = false;
+    let givenWarning: Warning = null;
 
     if (context.isGroup) {
       givenWarning = await this.usersService.giveWarningToJid(target, reason);
@@ -116,10 +121,14 @@ export class WarnCommand extends Command {
     const warningsCount = await this.usersService.getWarningsCount(target);
 
     if (warningsCount >= this.maxWarningsLimit) {
-      await this.usersService.markUserAsBanned(target, context.sender.jid);
+      this.eventEmitter.emit(
+        CommandEvents.MAX_WARNINGS_REACHED,
+        givenWarning.givenTo.jid,
+      );
+
       return {
         private: {
-          text: `El usuario ha sido expulsado del grupo por exceder el límite de advertencias.`,
+          text: `El participante será expulsado del grupo por exceder el límite de advertencias.`,
           type: ReplyActionType.Message,
         },
       };

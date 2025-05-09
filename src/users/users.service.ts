@@ -294,11 +294,11 @@ export class UsersService {
   public async giveWarningToJid(
     targetJid: string,
     reason: string,
-  ): Promise<boolean> {
+  ): Promise<Warning | null> {
     const target = await this.userRepository.findOneBy({ jid: targetJid });
 
     if (target.isAdmin) {
-      return false;
+      return null;
     }
 
     const warning = new Warning();
@@ -308,19 +308,19 @@ export class UsersService {
 
     await this.warningRepository.save(warning);
 
-    return true;
+    return warning;
   }
 
   public async giveWarningToPhoneNumber(
     targetPhoneNumber: string,
     reason: string,
-  ): Promise<boolean> {
+  ): Promise<Warning | null> {
     const target = await this.userRepository.findOneBy({
       phoneNumber: targetPhoneNumber,
     });
 
     if (target.isAdmin) {
-      return false;
+      return null;
     }
 
     const warning = new Warning();
@@ -330,7 +330,7 @@ export class UsersService {
 
     await this.warningRepository.save(warning);
 
-    return true;
+    return warning;
   }
 
   public async removeWarningFrom(

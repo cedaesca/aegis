@@ -76,6 +76,15 @@ export class WhatsappService {
     });
   }
 
+  @OnEvent(CommandEvents.MAX_WARNINGS_REACHED)
+  public async removeParticipant(participantJid: string): Promise<void> {
+    this.socket.groupParticipantsUpdate(
+      this.groupId,
+      [participantJid],
+      'remove',
+    );
+  }
+
   @OnEvent(WhatsappEvents.InvitationCreated)
   public async handleInvitationCreatedEvent(invite: Invite) {
     const pendingMembersList = await this.getPendingMembersList();

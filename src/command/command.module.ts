@@ -7,6 +7,7 @@ import { AegisModule } from './aegis/aegis.module';
 import { UsersModule } from 'src/users/users.module';
 import { ReputationModule } from './reputation/reputation.module';
 import { InviteModule } from './invite/invite.module';
+import { WarnModule } from './warn/warn.module';
 
 @Module({
   providers: [CommandService],
@@ -18,6 +19,7 @@ import { InviteModule } from './invite/invite.module';
     UsersModule,
     ReputationModule,
     InviteModule,
+    WarnModule,
   ],
   exports: [CommandService],
 })

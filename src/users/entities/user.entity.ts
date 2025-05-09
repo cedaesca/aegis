@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 import { Reputation } from './reputation.entity';
 import { Invite } from 'src/invites/entities/invite.entity';
+import { Warning } from './warning.entity';
 
 @Entity()
 export class User {
@@ -49,6 +50,18 @@ export class User {
     onDelete: 'SET NULL',
   })
   blockedBy?: User;
+
+  @ManyToOne(() => Warning, (warning) => warning.givenBy, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  warnedUsers: User[];
+
+  @ManyToOne(() => Warning, (warning) => warning.givenTo, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  warnings: Warning[];
 
   @OneToMany(() => User, (user) => user.blockedBy)
   blockedUsers: User[];

@@ -5,6 +5,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Between, FindOptionsWhere, IsNull, Not, Repository } from 'typeorm';
 import * as moment from 'moment-timezone';
 import { ConfigService } from '@nestjs/config';
+import { Warning } from './entities/warning.entity';
 
 @Injectable()
 export class UsersService {
@@ -13,6 +14,8 @@ export class UsersService {
   constructor(
     @InjectRepository(Reputation)
     private readonly reputationRepository: Repository<Reputation>,
+    @InjectRepository(Warning)
+    private readonly warningRepository: Repository<Warning>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
     private readonly configService: ConfigService,
@@ -286,5 +289,74 @@ export class UsersService {
     await this.userRepository.save(banned);
 
     return banned;
+  }
+
+  public async giveWarningTo(
+    targetJid: string,
+    reason: string,
+  ): Promise<boolean> {
+    const target = await this.userRepository.findOneBy({ jid: targetJid });
+
+    if (target.isAdmin) {
+      return false;
+    }
+
+    const warning = new Warning();
+    warning.givenTo = target;
+    warning.givenBy = this.user;
+    warning.reason = reason;
+
+    await this.warningRepository.save(warning);
+
+    return true;
+  }
+
+  public async removeWarningFrom(
+    targetJid: string,
+    warningId: number,
+  ): Promise<boolean> {
+    const target = await this.userRepository.findOneBy({ jid: targetJid });
+
+    const warning = await this.warningRepository.findOneBy({
+      id: warningId,
+      givenTo: target,
+    });
+
+    if (!warning) {
+      return false;
+    }
+
+    await this.warningRepository.delete(warningId);
+
+    return true;
+  }
+
+  public async getUserWarnings(targetJid: string): Promise<Warning[]> {
+    const target = await this.userRepository.findOneBy({ jid: targetJid });
+
+    if (!target) {
+      return [];
+    }
+
+    const warnings = await this.warningRepository.find({
+      where: { givenTo: target },
+      relations: { givenBy: true },
+    });
+
+    return warnings;
+  }
+
+  public async getWarningsCount(targetJid: string): Promise<number> {
+    const target = await this.userRepository.findOneBy({ jid: targetJid });
+
+    if (!target) {
+      return 0;
+    }
+
+    const warningsCount = await this.warningRepository.count({
+      where: { givenTo: target },
+    });
+
+    return warningsCount;
   }
 }

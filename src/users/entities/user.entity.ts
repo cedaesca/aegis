@@ -81,6 +81,21 @@ export class User {
   @OneToMany(() => User, (user) => user.bannedBy)
   bannedUsers: User[];
 
+  @ManyToOne(() => User, (user) => user.mutedUsers, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  mutedBy?: User;
+
+  @OneToMany(() => User, (user) => user.mutedBy)
+  mutedUsers: User[];
+
+  @Column({ type: 'timestamp', nullable: true, default: null })
+  mutedAt?: Date;
+
+  @Column({ type: 'timestamp', nullable: true, default: null })
+  mutedUntil?: Date;
+
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   createdAt: Date;
 

@@ -14,6 +14,7 @@ import * as moment from 'moment-timezone';
 import { Warning } from 'src/users/entities/warning.entity';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CommandEvents } from '../enums/command-events.enum';
+import { MAX_WARNINGS } from './warn.constants';
 
 @IsCommand()
 @Injectable()
@@ -24,8 +25,6 @@ export class WarnCommand extends Command {
   protected personalCooldown = null;
   protected visibility = CommandVisibility.All;
   protected authorization = CommandAuthorization.Admin;
-
-  private readonly maxWarningsLimit = 3;
 
   constructor(
     private readonly usersService: UsersService,
@@ -120,7 +119,7 @@ export class WarnCommand extends Command {
 
     const warningsCount = await this.usersService.getWarningsCount(target);
 
-    if (warningsCount >= this.maxWarningsLimit) {
+    if (warningsCount >= MAX_WARNINGS) {
       this.eventEmitter.emit(
         CommandEvents.MAX_WARNINGS_REACHED,
         givenWarning.givenTo.jid,
@@ -177,7 +176,7 @@ export class WarnCommand extends Command {
 
     return {
       private: {
-        text: `Historial de advertencias:\n\n${warningsList}\n\nAdvertencias totales: ${warnings.length}/${this.maxWarningsLimit}`,
+        text: `Historial de advertencias:\n\n${warningsList}\n\nAdvertencias totales: ${warnings.length}/${MAX_WARNINGS}`,
         type: ReplyActionType.Message,
       },
     };

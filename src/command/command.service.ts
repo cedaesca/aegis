@@ -17,6 +17,9 @@ import { Command } from './core/command';
 import { ReplyActionType } from './interfaces/reply-action.interface';
 import { UsersService } from 'src/users/users.service';
 import { ConfigService } from '@nestjs/config';
+import { MUTED_USER_KEY_PREFIX } from 'src/users/users.constants';
+import * as moment from 'moment-timezone';
+import { MAX_WARNINGS } from './warn/warn.constants';
 
 @Injectable()
 export class CommandService implements OnModuleInit {
@@ -24,6 +27,8 @@ export class CommandService implements OnModuleInit {
   private readonly logger = new Logger(CommandService.name);
   private readonly botJid: string;
   private readonly groupJid: string;
+  private readonly autoBanSpamReason =
+    'Spam mientras estaba muteado por el bot.';
 
   constructor(
     private readonly discoveryService: DiscoveryService,
@@ -61,6 +66,20 @@ export class CommandService implements OnModuleInit {
 
     const isSenderAdmin = sender?.isAdmin;
     const isSenderBlocked = sender?.blockedAt ? true : false;
+    const isSenderMuted = sender?.mutedAt ? true : false;
+
+    if (isGroupMessage && isSenderMuted) {
+      const isExpiredMute = moment().isAfter(moment(sender.mutedUntil));
+
+      console.log('isExpiredMute', isExpiredMute);
+
+      if (!isExpiredMute) {
+        this.handleMutedUserMessage(message);
+        return;
+      }
+
+      await this.usersService.unmuteUser(sender.jid);
+    }
 
     if (message.message?.extendedTextMessage?.contextInfo?.mentionedJid) {
       incomingMessage = this.replaceMentionWithJid(
@@ -246,6 +265,49 @@ export class CommandService implements OnModuleInit {
 
   private getCooldownKey(command: Command, jid: string): string {
     return `cooldown:${command.getName()}:${jid}`;
+  }
+
+  private async handleMutedUserMessage(message: WAMessage) {
+    const attemptsKey = `${MUTED_USER_KEY_PREFIX}:${message.key.participant}:attempts`;
+    const attempts = +(await this.redisClient.get(attemptsKey));
+
+    if (!attempts) {
+      await this.redisClient.set(attemptsKey, 0, 'EX', 2 * 60);
+    }
+
+    this.redisClient.incr(attemptsKey);
+
+    this.eventEmitter.emit(CommandEvents.MUTED_USER_MESSAGE_ATTEMPT, message);
+
+    if (Number(attempts + 1) >= 3) {
+      this.redisClient.del(attemptsKey);
+
+      const bot = await this.usersService.getUserByJid(this.botJid);
+      this.usersService.setUser(bot);
+
+      await this.usersService.giveWarningToJid(
+        message.key.participant,
+        this.autoBanSpamReason,
+      );
+
+      this.eventEmitter.emit(
+        CommandEvents.PARTICIPANT_WARNED_BY_AEGIS,
+        message,
+      );
+    }
+
+    const totalWarnings = await this.usersService.getWarningsCount(
+      message.key.participant,
+    );
+
+    if (totalWarnings >= MAX_WARNINGS) {
+      this.eventEmitter.emit(
+        CommandEvents.MAX_WARNINGS_REACHED,
+        message.key.participant,
+      );
+    }
+
+    return;
   }
 
   private discoverCommands(): Command[] {

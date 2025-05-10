@@ -78,6 +78,13 @@ export class WhatsappService {
 
   @OnEvent(CommandEvents.MAX_WARNINGS_REACHED)
   public async removeParticipant(participantJid: string): Promise<void> {
+    this.socket.sendMessage(this.groupId, {
+      text: `El participante @${this.getPhoneNumberFromJid(
+        participantJid,
+      )} ha sido expulsado del grupo por exceder el límite de advertencias.`,
+      mentions: [participantJid],
+    });
+
     this.socket.groupParticipantsUpdate(
       this.groupId,
       [participantJid],
@@ -100,6 +107,26 @@ export class WhatsappService {
     }
 
     this.approvePendingInvite(invitedParticipant.jid, invite);
+  }
+
+  @OnEvent(CommandEvents.MUTED_USER_MESSAGE_ATTEMPT)
+  public async deleteMutedUserMessage(message: WAMessage): Promise<void> {
+    this.socket.sendMessage(this.groupId, {
+      delete: {
+        remoteJid: this.groupId,
+        fromMe: false,
+        id: message.key.id,
+        participant: message.key.participant,
+      },
+    });
+  }
+
+  @OnEvent(CommandEvents.PARTICIPANT_WARNED_BY_AEGIS)
+  public async broadcastWarningMessage(message: WAMessage): Promise<void> {
+    this.socket.sendMessage(this.groupId, {
+      text: `El participante @${this.getPhoneNumberFromJid(message.key.participant)} ha sido advertido por el bot debido a spam mientras estaba muteado.`,
+      mentions: [message.key.participant],
+    });
   }
 
   private async sendMessage(

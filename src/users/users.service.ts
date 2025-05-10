@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { User } from './entities/user.entity';
 import { Reputation } from './entities/reputation.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -6,6 +6,9 @@ import { Between, FindOptionsWhere, IsNull, Not, Repository } from 'typeorm';
 import * as moment from 'moment-timezone';
 import { ConfigService } from '@nestjs/config';
 import { Warning } from './entities/warning.entity';
+import { REDIS_CLIENT_KEY } from 'src/redis/redis.constants';
+import Redis from 'ioredis';
+import { MUTED_USER_KEY_PREFIX } from './users.constants';
 
 @Injectable()
 export class UsersService {
@@ -19,6 +22,8 @@ export class UsersService {
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
     private readonly configService: ConfigService,
+    @Inject(REDIS_CLIENT_KEY)
+    private readonly redisClient: Redis,
   ) {}
 
   public getUser(): User {
@@ -449,5 +454,58 @@ export class UsersService {
     await this.warningRepository.delete(warningId);
 
     return warning;
+  }
+
+  public async muteUser(
+    targetJid: string,
+    hours: number,
+  ): Promise<User | null> {
+    const target = await this.userRepository.findOneBy({ jid: targetJid });
+
+    if (!target) {
+      return null;
+    }
+
+    target.mutedAt = moment().toDate();
+    target.mutedBy = this.user;
+    target.mutedUntil = moment().add(hours, 'hours').toDate();
+
+    await Promise.all([
+      await this.userRepository.save(target),
+      this.redisClient.set(
+        `${MUTED_USER_KEY_PREFIX}:${targetJid}`,
+        '1',
+        'EX',
+        hours * 60 * 60,
+      ),
+      this.redisClient.set(
+        `${MUTED_USER_KEY_PREFIX}:${targetJid}:attempts`,
+        0,
+        'EX',
+        2 * 60,
+      ),
+    ]);
+
+    return target;
+  }
+
+  public async unmuteUser(targetJid: string): Promise<User | null> {
+    const target = await this.userRepository.findOneBy({ jid: targetJid });
+
+    if (!target) {
+      return null;
+    }
+
+    target.mutedAt = null;
+    target.mutedBy = null;
+    target.mutedUntil = null;
+
+    await Promise.all([
+      await this.userRepository.save(target),
+      this.redisClient.del(`${MUTED_USER_KEY_PREFIX}:${targetJid}`),
+      this.redisClient.del(`${MUTED_USER_KEY_PREFIX}:${targetJid}:attempts`),
+    ]);
+
+    return target;
   }
 }

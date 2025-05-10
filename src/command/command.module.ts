@@ -8,6 +8,8 @@ import { UsersModule } from 'src/users/users.module';
 import { ReputationModule } from './reputation/reputation.module';
 import { InviteModule } from './invite/invite.module';
 import { WarnModule } from './warn/warn.module';
+import { MuteModule } from './mute/mute.module';
+import { UnmuteModule } from './unmute/unmute.module';
 
 @Module({
   providers: [CommandService],
@@ -20,6 +22,8 @@ import { WarnModule } from './warn/warn.module';
     ReputationModule,
     InviteModule,
     WarnModule,
+    MuteModule,
+    UnmuteModule,
   ],
   exports: [CommandService],
 })

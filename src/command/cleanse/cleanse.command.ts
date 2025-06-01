@@ -46,6 +46,8 @@ export class CleanseCommand extends Command {
 
       this.eventEmitter.emit(CommandEvents.REMOVE_PARTICIPANT, user.jid);
 
+      this.usersService.markUserAsBanned(user.jid, context.botJid);
+
       const delay = this.getDelayMs(
         this.MIN_DELAY_SECONDS,
         this.MAX_DELAY_SECONDS,

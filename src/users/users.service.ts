@@ -508,4 +508,14 @@ export class UsersService {
 
     return target;
   }
+
+  public async getUsersWithNoReputationActivity(): Promise<User[]> {
+    return this.userRepository
+      .createQueryBuilder('user')
+      .leftJoin('user.givenReputations', 'givenReputation')
+      .leftJoin('user.receivedReputations', 'receivedReputation')
+      .where('givenReputation.id IS NULL')
+      .andWhere('receivedReputation.id IS NULL')
+      .getMany();
+  }
 }

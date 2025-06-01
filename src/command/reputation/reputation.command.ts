@@ -162,7 +162,10 @@ export class ReputationCommand extends Command {
     const givenReputationCount =
       await this.usersService.getTotalReputationGivenToday();
 
-    if (givenReputationCount >= this.giveReputationLimit) {
+    if (
+      !context.sender.isAdmin &&
+      givenReputationCount >= this.giveReputationLimit
+    ) {
       return { private: this.getCommandLimitedReactionAction() };
     }
 

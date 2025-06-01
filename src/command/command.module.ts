@@ -10,6 +10,7 @@ import { InviteModule } from './invite/invite.module';
 import { WarnModule } from './warn/warn.module';
 import { MuteModule } from './mute/mute.module';
 import { UnmuteModule } from './unmute/unmute.module';
+import { CleanseModule } from './cleanse/cleanse.module';
 
 @Module({
   providers: [CommandService],
@@ -24,6 +25,7 @@ import { UnmuteModule } from './unmute/unmute.module';
     WarnModule,
     MuteModule,
     UnmuteModule,
+    CleanseModule,
   ],
   exports: [CommandService],
 })

@@ -77,7 +77,9 @@ export class WhatsappService {
   }
 
   @OnEvent(CommandEvents.MAX_WARNINGS_REACHED)
-  public async removeParticipant(participantJid: string): Promise<void> {
+  public async handleMaxWarningsReachedEvent(
+    participantJid: string,
+  ): Promise<void> {
     this.socket.sendMessage(this.groupId, {
       text: `El participante @${this.getPhoneNumberFromJid(
         participantJid,
@@ -85,6 +87,11 @@ export class WhatsappService {
       mentions: [participantJid],
     });
 
+    this.removeParticipant(participantJid);
+  }
+
+  @OnEvent(CommandEvents.REMOVE_PARTICIPANT)
+  public async removeParticipant(participantJid: string): Promise<void> {
     this.socket.groupParticipantsUpdate(
       this.groupId,
       [participantJid],

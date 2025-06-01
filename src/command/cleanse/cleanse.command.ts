@@ -40,6 +40,10 @@ export class CleanseCommand extends Command {
       await this.usersService.getUsersWithNoReputationActivity();
 
     for (const user of inactiveUsers) {
+      if (user.jid === context.botJid) {
+        continue;
+      }
+
       this.eventEmitter.emit(CommandEvents.REMOVE_PARTICIPANT, user.jid);
 
       const delay = this.getDelayMs(

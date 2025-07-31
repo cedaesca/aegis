@@ -18,6 +18,8 @@ import { User } from 'src/users/entities/user.entity';
 import { InvitesService } from 'src/invites/invites.service';
 import { Invite } from 'src/invites/entities/invite.entity';
 
+const qrcode = require('qrcode-terminal');
+
 @Injectable()
 export class WhatsappService {
   private readonly logger = new Logger(WhatsappService.name);
@@ -41,10 +43,7 @@ export class WhatsappService {
     this.groupId = this.configService.get<string>('GROUP_ID');
 
     this.saveCreds = saveCreds;
-    this.socket = makeWASocket({
-      printQRInTerminal: true,
-      auth: state,
-    });
+    this.socket = makeWASocket({ auth: state });
 
     this.registerEvents();
   }
@@ -69,10 +68,7 @@ export class WhatsappService {
     messageKey: object,
   ) {
     this.socket.sendMessage(jid, {
-      react: {
-        text: reaction,
-        key: messageKey,
-      },
+      react: { text: reaction, key: messageKey },
     });
   }
 
@@ -187,7 +183,7 @@ export class WhatsappService {
   private async connectionUpdateHandler(
     updateEvent: Partial<ConnectionState>,
   ): Promise<void> {
-    const { connection, lastDisconnect } = updateEvent;
+    const { connection, lastDisconnect, qr } = updateEvent;
 
     if (connection === 'close') {
       const shouldReconnect =
@@ -210,6 +206,10 @@ export class WhatsappService {
       this.syncPendingMembersList();
 
       this.logger.log('Opened connection');
+    }
+
+    if (qr) {
+      qrcode.generate(qr, { small: true });
     }
   }
 
@@ -234,11 +234,7 @@ export class WhatsappService {
     return true;
   }
 
-  private async getPendingMembersList(): Promise<
-    {
-      [key: string]: string;
-    }[]
-  > {
+  private async getPendingMembersList(): Promise<{ [key: string]: string }[]> {
     const list = await this.socket.groupRequestParticipantsList(
       this.configService.get<string>('GROUP_ID'),
     );

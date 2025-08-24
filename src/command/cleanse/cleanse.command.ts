@@ -36,8 +36,20 @@ export class CleanseCommand extends Command {
     args: string[],
     context: InteractionContext,
   ): Promise<ReplyAction> {
+    const [inactivityThreshold] = args;
+
+    if (!inactivityThreshold) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
+    const parsedThreshold = parseInt(inactivityThreshold, 10);
+
+    if (isNaN(parsedThreshold) || parsedThreshold <= 0) {
+      return { private: this.getCommandErrorReactionAction() };
+    }
+
     const inactiveUsers =
-      await this.usersService.getUsersWithNoReputationActivity();
+      await this.usersService.getUsersWithNoReputationActivity(parsedThreshold);
 
     for (const user of inactiveUsers) {
       if (user.jid === context.botJid) {

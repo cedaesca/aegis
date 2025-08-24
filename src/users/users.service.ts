@@ -509,13 +509,30 @@ export class UsersService {
     return target;
   }
 
-  public async getUsersWithNoReputationActivity(): Promise<User[]> {
-    return this.userRepository
+  public async getUsersWithNoReputationActivity(
+    months: number | null = null,
+  ): Promise<User[]> {
+    const qb = this.userRepository
       .createQueryBuilder('user')
-      .leftJoin('user.givenReputations', 'givenReputation')
-      .leftJoin('user.receivedReputations', 'receivedReputation')
-      .where('givenReputation.id IS NULL')
-      .andWhere('receivedReputation.id IS NULL')
-      .getMany();
+      .where('user.bannedAt IS NULL')
+      .andWhere('user.leftAt IS NULL');
+
+    qb.andWhere((qbSub) => {
+      const sub = qbSub
+        .subQuery()
+        .select('DISTINCT rep.receiverId')
+        .from(Reputation, 'rep')
+        .where('rep.receiverId IS NOT NULL')
+        .getQuery();
+
+      return 'user.id NOT IN ' + sub;
+    });
+
+    if (months !== null) {
+      const threshold = moment().subtract(months, 'months').toDate();
+      qb.andWhere('user.createdAt <= :threshold', { threshold });
+    }
+
+    return qb.getMany();
   }
 }
